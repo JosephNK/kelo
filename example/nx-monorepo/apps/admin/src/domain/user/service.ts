@@ -1,5 +1,5 @@
-import type { UserPort } from "./port";
 import type { User, UserStatus } from "./model";
+import type { UserPort } from "./port";
 
 export async function getUser(_id: string): Promise<User> {
   return {

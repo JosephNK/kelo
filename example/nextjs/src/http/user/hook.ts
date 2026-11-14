@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+
 import type { UserStatus } from "@/domain/user/model";
+
 import { createUserService } from "./factory";
 
 const service = createUserService();

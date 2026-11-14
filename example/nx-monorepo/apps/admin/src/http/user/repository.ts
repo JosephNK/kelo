@@ -1,6 +1,7 @@
-import type { UserPort } from "@/domain/user/port";
 import type { User, UserStatus } from "@/domain/user/model";
-import { createApiClient, UsersService } from "@/http";
+import type { UserPort } from "@/domain/user/port";
+import { createApiClient, UsersService } from "@/http/_generated";
+
 import { toUser } from "./mapper";
 
 const api = createApiClient({ apiUrl: process.env.NEST_API_URL });

@@ -3,6 +3,6 @@
 
 export { getApi, resetApiInstance, createApiClient } from "./client";
 export type { ApiClientConfig } from "./client";
-export { endpoints } from "./_generated/endpoints";
-export type * from "./_generated/types";
-export * from "./_generated/services";
+export { endpoints } from "./endpoints";
+export type * from "./types";
+export * from "./services";

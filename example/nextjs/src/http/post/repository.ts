@@ -1,7 +1,6 @@
 import type { Post } from "@/domain/post/model";
 import type { PostPort } from "@/domain/post/port";
-import { PostsService } from "@/http/_generated/services/posts";
-import { createApiClient } from "@/http/client";
+import { createApiClient, PostsService } from "@/http/_generated";
 
 import { toPost } from "./mapper";
 

@@ -1,2 +1,2 @@
-import type { en } from '@/lib/dictionaries/en';
+import type { en } from '@/i18n/dictionaries/en';
 export type Dictionary = typeof en;

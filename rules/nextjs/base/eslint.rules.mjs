@@ -7,7 +7,7 @@
 //
 // 폴더 구조:
 //   - settings/   : 공유 설정/raw 데이터 (resolver, restricted patterns/syntax,
-//                   domain banned packages)
+//                   domain banned / http client / db packages)
 //   - boundaries/ : eslint-plugin-boundaries 데이터 (elements/rules/ignores)
 //   - quality/    : 즉시 적용 가능한 defineConfig 룰 (base/server-component/
 //                   custom/file-size/cycle/ignores)
@@ -21,8 +21,13 @@
 
 // ─── Settings ────────────────────────────────────────────────────────────────
 export { baseRestrictedPatterns } from "./eslint-rules/settings/restricted-patterns.mjs";
-export { baseImportResolverSettings } from "./eslint-rules/settings/import-resolver-settings.mjs";
+export {
+  baseImportResolverSettings,
+  importResolverSettings,
+} from "./eslint-rules/settings/import-resolver-settings.mjs";
 export { baseDomainBannedPackages } from "./eslint-rules/settings/domain-banned-packages.mjs";
+export { baseHttpClientPackages } from "./eslint-rules/settings/http-client-packages.mjs";
+export { baseDbPackages } from "./eslint-rules/settings/db-packages.mjs";
 export { baseRestrictedSyntax } from "./eslint-rules/settings/restricted-syntax.mjs";
 
 // ─── Boundaries ──────────────────────────────────────────────────────────────
@@ -35,12 +40,13 @@ export { baseConfig } from "./eslint-rules/quality/base-config.mjs";
 export { baseServerComponentRules } from "./eslint-rules/quality/server-component.mjs";
 export { baseCustomRules } from "./eslint-rules/quality/custom-rules.mjs";
 export { baseFileSizeRules } from "./eslint-rules/quality/file-size.mjs";
-export { baseImportCycleRules } from "./eslint-rules/quality/import-cycle.mjs";
+export { buildImportCycleRules } from "./eslint-rules/quality/import-cycle.mjs";
 export { baseIgnores } from "./eslint-rules/quality/ignores.mjs";
 
 // ─── Builders ────────────────────────────────────────────────────────────────
 export { buildRestrictedImports } from "./eslint-rules/builders/build-restricted-imports.mjs";
 export { buildDomainPurity } from "./eslint-rules/builders/build-domain-purity.mjs";
+export { buildIoLocationRestrictions } from "./eslint-rules/builders/build-io-location-restrictions.mjs";
 export { buildArchitectureBoundaries } from "./eslint-rules/builders/build-architecture-boundaries.mjs";
 export { orderBoundaryElements } from "./eslint-rules/builders/order-boundary-elements.mjs";
 

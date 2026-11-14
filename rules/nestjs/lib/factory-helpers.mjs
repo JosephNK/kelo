@@ -6,6 +6,7 @@
 // =============================================================================
 
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 
 import { globalIgnores } from "eslint/config";
@@ -166,7 +167,10 @@ export function assertProjectConfig(project, keloBlocks) {
     }
     if ("linterOptions" in block) violations.push(`${where} linterOptions`);
 
-    const keys = Object.keys(block).filter((k) => k !== "name");
+    // name·basePath는 메타 필드 — ESLint도 이 둘을 빼고 "ignores만 있는 객체"를 전역 ignores로 본다
+    const keys = Object.keys(block).filter(
+      (k) => k !== "name" && k !== "basePath",
+    );
     if (keys.length === 1 && keys[0] === "ignores") {
       violations.push(`${where} global ignores`);
     }
@@ -194,3 +198,51 @@ export const lockInlineConfigBlock = {
     noInlineConfig: true,
   },
 };
+
+/**
+ * 블록마다 `basePath: root`를 붙인다 — `files`·`ignores` glob을 실행 cwd·설정 파일 위치와 무관하게
+ * 프로젝트 루트 기준으로 매칭한다 (`eslint -c <프로젝트>/eslint.config.mjs`를 다른 cwd에서 실행해도 적용).
+ * 블록이 직접 `basePath`를 쓴 경우(프로젝트 블록 등)는 덮어쓰지 않는다. 전역 ignores 블록도
+ * ESLint가 `basePath`를 메타 필드로 보므로 전역 ignores로 동작한다.
+ */
+export function withBasePath(blocks, root) {
+  return blocks.map((block) =>
+    block && typeof block === "object" && !("basePath" in block)
+      ? { ...block, basePath: root }
+      : block,
+  );
+}
+
+/** config 객체의 `basePath`를 지원하는 최소 ESLint 버전. */
+export const MIN_ESLINT_VERSION = "9.30.0";
+
+const toParts = (version) =>
+  version
+    .split("-")[0]
+    .split(".")
+    .map((n) => Number.parseInt(n, 10) || 0);
+
+/**
+ * 설치된 ESLint가 MIN_ESLINT_VERSION 미만이면 에러 — 미만에서는 `basePath`가 config 검증 에러이거나
+ * (구버전) 조용히 무시돼 규칙 범위가 cwd에 따라 달라진다. ESLint를 찾지 못하면 검사하지 않는다.
+ */
+export function assertEslintVersion(
+  resolveFrom = createRequire(import.meta.url),
+) {
+  let version;
+  try {
+    ({ version } = resolveFrom("eslint/package.json"));
+  } catch {
+    return;
+  }
+  const have = toParts(version);
+  const need = toParts(MIN_ESLINT_VERSION);
+  for (let i = 0; i < need.length; i++) {
+    if ((have[i] ?? 0) > need[i]) return;
+    if ((have[i] ?? 0) < need[i]) {
+      throw new Error(
+        `[kelo] ESLint ${version}이 설치돼 있습니다 — eslint-config-kelo는 ESLint >=${MIN_ESLINT_VERSION}이 필요합니다 (config 객체의 basePath). devDependency의 eslint를 올리세요 (예: "eslint": "^9.30.0").`,
+      );
+    }
+  }
+}

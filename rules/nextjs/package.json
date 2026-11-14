@@ -39,7 +39,7 @@
     "base/stylelint.preset.mjs"
   ],
   "peerDependencies": {
-    "eslint": ">=9.22.0",
+    "eslint": ">=9.30.0",
     "eslint-config-next": ">=16.0.0",
     "eslint-config-prettier": ">=9.0.0",
     "eslint-import-resolver-typescript": ">=3.6.3",

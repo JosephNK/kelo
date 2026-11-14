@@ -46,6 +46,7 @@
     │   ├── _generated/
     │   │   ├── client.ts         # http-client — HTTP 클라이언트 팩토리 (generated, 이전 위치 `src/http/client.ts` 포함)
     │   │   ├── endpoints.ts      # http-endpoint — (generated) URL 헬퍼
+    │   │   ├── index.ts          # http-barrel — 공개 배럴, import 표면 `@/http/_generated` (mapper·repository·factory 전용)
     │   │   ├── services/
     │   │   │   └── *.ts          # http-service — (generated) tag별 API 서비스 클래스
     │   │   └── types.ts          # http-dto — (generated) DTO 타입

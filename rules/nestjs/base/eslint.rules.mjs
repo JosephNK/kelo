@@ -6,7 +6,7 @@
 // 단일 진입점을 제공하기 위한 re-export 전용 barrel이다.
 //
 // 폴더 구조:
-//   - settings/   : 공유 설정 (path alias, resolver, framework packages)
+//   - settings/   : 공유 설정 (path alias, resolver, framework/infra packages)
 //   - boundaries/ : eslint-plugin-boundaries 데이터 (elements/rules/ignores)
 //   - quality/    : 일반 코드 품질 룰 (base/immutability/file-size/cycle/custom)
 //   - builders/   : 스택별 데이터를 받아 config를 생성하는 팩토리
@@ -20,8 +20,12 @@
 // ─── Settings ────────────────────────────────────────────────────────────────
 export { basePathAliasPattern } from "./eslint-rules/settings/path-alias-pattern.mjs";
 export { resolvePathAliasPattern } from "./eslint-rules/settings/resolve-path-alias-pattern.mjs";
-export { baseImportResolverSettings } from "./eslint-rules/settings/import-resolver-settings.mjs";
+export {
+  baseImportResolverSettings,
+  importResolverSettings,
+} from "./eslint-rules/settings/import-resolver-settings.mjs";
 export { baseFrameworkBannedPackages } from "./eslint-rules/settings/framework-banned-packages.mjs";
+export { baseInfraBannedPackages } from "./eslint-rules/settings/infra-banned-packages.mjs";
 
 // ─── Boundaries ──────────────────────────────────────────────────────────────
 export { baseBoundaryElements } from "./eslint-rules/boundaries/boundary-elements.mjs";
@@ -32,7 +36,7 @@ export { baseBoundaryIgnores } from "./eslint-rules/boundaries/boundary-ignores.
 export { baseConfig } from "./eslint-rules/quality/base-config.mjs";
 export { baseImmutabilityRules } from "./eslint-rules/quality/immutability.mjs";
 export { baseFileSizeRules } from "./eslint-rules/quality/file-size.mjs";
-export { baseImportCycleRules } from "./eslint-rules/quality/import-cycle.mjs";
+export { buildImportCycleRules } from "./eslint-rules/quality/import-cycle.mjs";
 export { baseCustomRules } from "./eslint-rules/quality/custom-rules.mjs";
 export { baseIgnores } from "./eslint-rules/quality/ignores.mjs";
 

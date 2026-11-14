@@ -19,7 +19,7 @@ OpenAPI 3.x specification files for code generation.
 - `src/http/_generated/client.ts` — config 주입 팩토리
 - `src/http/_generated/index.ts` — 공개 배럴 (import 표면 = `@/http/_generated`)
 
-`client.ts`·`index.ts`도 다른 generated 산출물과 동일하게 **`_generated/` 안에 있고 매 실행 덮어쓴다.** client.ts는 `createApiClient(config)` 팩토리만 담고 인증·hooks·prefix 같은 비즈니스 로직은 갖지 않는다 — 그건 앱이 호출부에서 `createApiClient({ hooks, apiUrl, ... })`로 주입하므로 client.ts는 결정적이고 재생성해도 안전하다. index.ts는 client 헬퍼·endpoints·types·모든 service를 re-export하며, 소비 측은 `@/http/_generated`로 한 번에 import한다.
+`client.ts`·`index.ts`도 다른 generated 산출물과 동일하게 **`_generated/` 안에 있고 매 실행 덮어쓴다.** client.ts는 `createApiClient(config)` 팩토리만 담고 인증·hooks·prefix 같은 비즈니스 로직은 갖지 않는다 — 그건 앱이 호출부에서 `createApiClient({ hooks, apiUrl, ... })`로 주입하므로 client.ts는 결정적이고 재생성해도 안전하다. index.ts는 client 헬퍼·endpoints·types·모든 service를 re-export하며, feature의 `mapper.ts`·`repository.ts`·`factory.ts`가 `@/http/_generated`로 한 번에 import한다 (boundary element `http-barrel` — hook·page·route-handler·domain에서는 import 금지).
 
 **Generated files are fully overwritten on every run.** Stale service files for renamed tags are also removed on each run. Feature-first 디렉토리 `src/http/<feature>/{mapper,repository,factory,hook}.ts`만 user-authored — generator는 절대 손대지 않는다 (변환 규칙·Port 설계·캐시 정책 등 spec에서 도출 불가한 비즈니스 결정 영역). 따라서 인증/hooks/prefix는 client.ts가 아니라 이 feature 코드(또는 앱 부트스트랩)에서 `createApiClient`로 주입한다.
 
@@ -122,7 +122,7 @@ export * from "./order-items";
 export * from "./users";
 ```
 
-소비 측은 `@/http/_generated`로 한 번에 import: `import { createApiClient, endpoints, UsersService, type UserDto } from "@/http/_generated";`. index.ts는 매 실행 덮어쓰기되므로 직접 수정하지 않는다 — feature 배럴이 필요하면 별도 파일(`src/http/<feature>/index.ts` 등)에 둔다.
+feature의 mapper·repository·factory는 `@/http/_generated`로 한 번에 import: `import { createApiClient, endpoints, UsersService, type UserDto } from "@/http/_generated";`. hook·page·route-handler·domain은 배럴을 import할 수 없다 (lint `boundaries/dependencies`) — 이 레이어들은 factory가 조립한 service와 domain model만 쓴다. index.ts는 매 실행 덮어쓰기되므로 직접 수정하지 않는다. `src/http/<feature>/`에는 mapper·repository·factory·hook 외 파일(feature 배럴 등)을 두지 않는다 — boundary element가 없어 `local/no-unknown-files`가 난다.
 
 ### `src/http/_generated/client.ts` 팩토리 (GENERATED — 매 실행 덮어쓰기)
 
@@ -313,7 +313,7 @@ Tag → 파일/클래스명 매핑은 kebab-case (파일) / PascalCase + `Servic
 - **이미 `Dto`로 끝나는 schema명은 중복 suffix 안 붙임** (`UserDto` → `UserDto` 유지).
 - **`oneOf` + `discriminator`**: 단순 union만 생성. 타입 narrowing 헬퍼는 mapper 레이어에서 작성.
 - **mappers·repositories·hooks·domain은 생성 안 함** — 자세한 이유는 SKILL.md 상단 참조. (services는 spec에서 100% 도출 가능해 생성 대상)
-- **client.ts·index.ts도 `src/http/_generated/` 안의 GENERATED 파일 — 매 실행 덮어쓰기.** 직접 수정 금지(다음 생성 때 사라짐). 인증·401 refresh·hooks·prefix 같은 비즈니스 로직은 client.ts가 아니라 호출부의 `createApiClient(config)`로 주입한다. 공개 import 표면은 `@/http/_generated`다.
+- **client.ts·index.ts도 `src/http/_generated/` 안의 GENERATED 파일 — 매 실행 덮어쓰기.** 직접 수정 금지(다음 생성 때 사라짐). 인증·401 refresh·hooks·prefix 같은 비즈니스 로직은 client.ts가 아니라 호출부의 `createApiClient(config)`로 주입한다. 공개 import 표면은 `@/http/_generated`이고, import는 feature의 mapper·repository·factory만 한다.
 - **응답 envelope 가정 없음** — 백엔드가 `{ success, data: T }` 같은 wrapper를 쓰더라도 spec의 schema 그대로 반환. unwrap은 repository/mapper 레이어 책임.
 - **인증 헤더는 createApiClient hooks로 주입** — `parameters[in=header]`는 무시 (서비스 메서드 인자에 등장하지 않음). 인증·트레이싱 헤더는 호출부에서 `createApiClient({ hooks: { beforeRequest: [...] } })`로 주입한다 (`src/http/_generated/client.ts`는 그 config를 받기만 함).
 

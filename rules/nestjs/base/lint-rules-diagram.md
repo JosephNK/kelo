@@ -62,6 +62,7 @@ graph LR
   strategy --> infrastructure_shared
   provider --> port
   provider --> model
+  provider --> exception
   provider --> module_common
   provider --> common
   provider --> common_pure
@@ -78,6 +79,7 @@ graph LR
   module_common --> common
   module_common --> common_pure
   common --> common_pure
+  common --> infrastructure_shared
   infrastructure --> infrastructure_shared
   infrastructure --> common
   infrastructure --> common_pure

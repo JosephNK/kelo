@@ -88,6 +88,7 @@ export const baseBoundaryRules = [
   },
   // provider — Port 구현체. 같은 모듈의 ORM 엔티티 간 상호 참조로 provider→provider 허용
   // (다른 모듈 엔티티와는 관계 대신 ID 컬럼으로 참조). libs는 외부 SDK/유틸 wrapper
+  // exception — Port 구현체가 같은 모듈의 도메인 예외를 던질 수 있다 (다른 모듈 예외는 cross-module 미허용)
   {
     from: { type: "provider" },
     allow: {
@@ -95,6 +96,7 @@ export const baseBoundaryRules = [
         type: [
           "port",
           "model",
+          "exception",
           "module-common",
           "common",
           "common-pure",
@@ -145,10 +147,13 @@ export const baseBoundaryRules = [
     scope: "cross-module",
   },
   // (*.module.ts) — DI 조립 파일. boundaries/ignore에서 제외 처리됨
-  // common — 자기 자신 + common-pure (전역 공용은 최하위라 상향 의존 금지)
+  // common — 자기 자신 + common-pure + infrastructure-shared (예외 필터·interceptor·guard의 logger 사용). infrastructure(DB 등)는 금지
+  // infrastructure-shared도 common을 참조하므로 양방향 허용 — 순환은 import/no-cycle(warn)이 잡는다
   {
     from: { type: "common" },
-    allow: { to: { type: ["common", "common-pure"] } },
+    allow: {
+      to: { type: ["common", "common-pure", "infrastructure-shared"] },
+    },
   },
   // common-pure — 순수 데이터 sink. 자기 자신만 참조.
   {

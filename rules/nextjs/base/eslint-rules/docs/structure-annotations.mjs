@@ -100,6 +100,14 @@ export const baseStructureAnnotations = {
       },
     ],
   },
+  "src/http/_generated": {
+    override: [
+      {
+        name: "index.ts",
+        note: "공개 배럴, import 표면 `@/http/_generated` (mapper·repository·factory 전용)",
+      },
+    ],
+  },
   "src/http": {
     override: [
       {

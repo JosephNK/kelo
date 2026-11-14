@@ -48,6 +48,11 @@ export const baseBoundaryElements = [
     pattern: ["src/http/_generated/services/*.ts"],
   }, // (generated) tag별 API 서비스 클래스
   {
+    type: "http-barrel",
+    mode: "full",
+    pattern: ["src/http/_generated/index.ts"],
+  }, // (generated) 공개 배럴 `@/http/_generated` — 원시 계층 re-export
+  {
     type: "http-mapper",
     mode: "full",
     pattern: ["src/http/*/mapper.ts"],

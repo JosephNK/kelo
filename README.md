@@ -229,6 +229,8 @@ lint 규칙과 조립 로직은 npm 패키지로 배포되고, 소비 프로젝�
 | `eslint-config-kelo-nextjs` | `rules/nextjs/` | `nextjs()` factory, `./stylelint`, `kelo-lint-nextjs` CLI      |
 | `eslint-config-kelo-nestjs` | `rules/nestjs/` | `nestjs()` factory, `kelo-lint-nestjs` / `kelo-check-i18n` CLI |
 
+ESLint는 9.30.0 이상이 필요합니다 — factory가 모든 블록에 `basePath: root`를 붙여 `files`·`ignores`를 실행 cwd와 무관하게 프로젝트 루트 기준으로 매칭합니다. 미만이면 factory가 에러를 내고, `/kelo:setup`의 peers 단계가 `eslint@^9.30.0`으로 올립니다.
+
 소비 프로젝트 구성 (`/kelo:setup`이 생성):
 
 ```js
@@ -239,6 +241,7 @@ export default nestjs({ root: import.meta.dirname, project: projectConfig });
 ```
 
 - `kelo.lint.json` — 프로젝트 소유. 프로젝트별 확장 `boundaryElements` / `boundaryRules` / `boundaryIgnores` / `ignores` + 추가 금지 목록 (setup이 보존)
+  - 추가 금지 목록(base 목록 뒤에 추가만): NestJS `frameworkBannedPackages`·`infraBannedPackages`(외부 I/O 패키지 — 정적·동적 import 금지, 전역 `fetch`도 금지), Next.js `domainBannedPackages`(`src/domain/**`)·`restrictedPatterns`(전역 import 패턴). NestJS의 외부 I/O 금지는 model·port·exception·service·module common·`src/common/constants`·controller·dto에 적용되고 provider·strategy는 제외. Next.js는 HTTP 클라이언트 import·`fetch`를 `src/http/`(hook·mapper 제외), Route Handler, `src/proxy.ts`에서만, DB 드라이버·ORM은 `src/db/`와 `src/http/*/{repository,factory}.ts`에서만 허용한다.
   - `boundaryElements` 항목에 `capture: ["module"]`을 주면 base 모듈 레이어처럼 모듈 레이어가 된다 (`pattern`의 `**`/`*`가 모듈 이름). `boundaryRules` 항목의 `scope: "module"`은 모듈 레이어 대상을 같은 모듈로 한정하고, `scope: "cross-module"`이나 `scope` 없음은 어느 모듈이든 허용한다.
 - `eslint.project.config.mjs` — 사용자 소유. 새 규칙·플러그인 **추가만** 허용. kelo 규칙/settings 재정의, `linterOptions`, 전역 ignores는 로드 시 에러
 - inline `eslint-disable` 주석은 무시됩니다 (`noInlineConfig`)

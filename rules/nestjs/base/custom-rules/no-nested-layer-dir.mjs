@@ -21,9 +21,10 @@
 // =============================================================================
 
 import { MODULE_LAYER_DIRS } from "../eslint-rules/settings/boundary-module-layers.mjs";
+import { rootedPath } from "./project-path.mjs";
 
 const NESTED_PATTERN = new RegExp(
-  `/src/modules/[^/]+(?:/[^/]+)*/(${MODULE_LAYER_DIRS.join("|")})/([^/]+)/[^/]+$`,
+  `^/src/modules/[^/]+(?:/[^/]+)*/(${MODULE_LAYER_DIRS.join("|")})/([^/]+)/[^/]+$`,
 );
 
 /** @type {import('eslint').Rule.RuleModule} */
@@ -55,7 +56,8 @@ export default {
           return;
         }
 
-        const match = filename.match(NESTED_PATTERN);
+        // 프로젝트 루트 기준 경로로 판정 (상위 경로의 src/modules 오판 방지)
+        const match = rootedPath(context)?.match(NESTED_PATTERN);
         if (!match) return;
 
         const [, layer, subdir] = match;

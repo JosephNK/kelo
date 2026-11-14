@@ -14,6 +14,7 @@ export const baseLayerSemantics = {
     forbids: [
       "ORM 엔티티 정의 (→ `provider/*.orm-entity.ts`로 분리)",
       "class 기반 도메인 모델 (interface/type + 순수 함수 지향)",
+      "외부 I/O — infraBannedPackages(axios·pg·node:fs 등, 동적 `import()` 포함)·전역 `fetch`/XMLHttpRequest/WebSocket",
     ],
     scope:
       "Entity 필드는 `readonly` 강제 (baseImmutabilityRules). 파일 suffix 강제 대상 제외 — 파일 분할 자유 (단, 하위 폴더 금지: local/no-nested-layer-dir).",
@@ -37,6 +38,7 @@ export const baseLayerSemantics = {
     ],
     forbids: [
       "프레임워크 타입 (@nestjs/*, express, class-validator 등)",
+      "I/O 라이브러리 타입 (`AxiosResponse` 등 infraBannedPackages — 도메인 타입으로 변환)",
       "Express global namespace 참조 (`Express.Multer.File` 등 → 도메인 타입으로 변환)",
     ],
     scope: "인터페이스 시그니처엔 model/common 타입만 사용.",
@@ -60,7 +62,8 @@ export const baseLayerSemantics = {
     ],
     forbids: [
       "@nestjs/* 대부분 (Injectable/Inject/OnEvent만 예외 허용)",
-      "인프라 SDK/ORM·`infrastructure`(DB·캐시·메일·외부 API) 직접 사용 (→ Outbound Port로 추상화)",
+      "typeorm·express·class-validator·class-transformer 등 frameworkBannedPackages (→ Port 뒤 provider/controller로)",
+      "외부 I/O 직접 사용 — infraBannedPackages(axios·pg·ioredis·node:fs 등, 동적 `import()` 포함)·전역 `fetch`·`infrastructure`(DB·캐시·메일·외부 API) (→ Outbound Port로 추상화)",
     ],
     scope:
       "logger·metrics·transaction(`infrastructure-shared`)은 직접 사용 가능. HTTP 관심사는 controller로 분리. `*.spec.ts`는 lint 완화 (mock/stub 자유).",
@@ -84,6 +87,7 @@ export const baseLayerSemantics = {
     contains: ["NestJS Controller 클래스 (@Controller) — `*.controller.ts`"],
     forbids: [
       "Entity 직접 return (→ Response DTO로 매핑; local/no-entity-return)",
+      "typeorm·외부 I/O(infraBannedPackages, 동적 `import()` 포함)·전역 `fetch` (→ Port를 통해 service·provider로)",
       "catch 블록의 예외 미매핑 (local/require-map-domain-exception)",
     ],
     scope:
@@ -116,7 +120,7 @@ export const baseLayerSemantics = {
       "ORM 엔티티 직접 사용 (→ Port를 통해 추상화)",
     ],
     scope:
-      "controller와 동일하게 NestJS 생태계 자유 사용. 비즈니스 로직은 Port 호출로 위임 (validate() 안에서 service 직접 호출 금지).",
+      "controller와 동일하게 NestJS 생태계 자유 사용. 비즈니스 로직은 Port 호출로 위임 (validate() 안에서 service 직접 호출 금지). Passport·JWKS 조회 등 외부 호출이 정당할 수 있어 외부 I/O 금지는 적용하지 않는다.",
     example: [
       "// strategy/jwt.strategy.ts",
       "@Injectable()",
@@ -147,7 +151,7 @@ export const baseLayerSemantics = {
       "다른 모듈의 provider(ORM 엔티티) import — 모듈 간 관계는 ID 컬럼으로 참조하고 조인은 쿼리로",
     ],
     scope:
-      "`*.orm-entity.ts`의 Date 컬럼은 `timestamptz` 강제 (local/require-timestamptz). ORM/SDK 자유 사용.",
+      "`*.orm-entity.ts`의 Date 컬럼은 `timestamptz` 강제 (local/require-timestamptz). ORM/SDK 자유 사용. 같은 모듈의 도메인 예외(exception)를 던질 수 있다.",
     example: [
       "// provider/order-repository.adapter.ts",
       "@Injectable()",
@@ -169,7 +173,10 @@ export const baseLayerSemantics = {
     contains: [
       "도메인 예외 클래스 (extends common의 base error) — `*.error.ts`",
     ],
-    forbids: ["`HttpException` 등 NestJS HTTP 타입 상속 (도메인 순수성 유지)"],
+    forbids: [
+      "`HttpException` 등 NestJS HTTP 타입 상속 (도메인 순수성 유지)",
+      "프레임워크 패키지(@nestjs/*, class-validator, express, typeorm 등)·infraBannedPackages import, 전역 `fetch`",
+    ],
     example: [
       "// exception/order-not-found.error.ts",
       "export class OrderNotFoundError extends DomainError {",
@@ -189,6 +196,7 @@ export const baseLayerSemantics = {
     ],
     forbids: [
       "bare `*ResponseDto` 네이밍 (→ `*DataResponseDto`/`*ItemDto`; local/dto-naming-convention)",
+      "typeorm·외부 I/O(infraBannedPackages, 동적 `import()` 포함)·전역 `fetch`",
       "Union 타입 (`A | B`) / 필드-데코레이터 nullable 불일치 (local/dto-union-type-restriction, local/dto-nullable-match)",
       "`oneOf` 사용 (local/no-dto-oneof)",
     ],
@@ -211,11 +219,12 @@ export const baseLayerSemantics = {
     forbids: [
       "같은 모듈의 service/controller/strategy/provider import (계약인 model·port·dto와 전역 common만 허용)",
       "다른 모듈에서 import (필요하면 model로 옮기거나 전역 `src/common`으로 올린다)",
+      "typeorm·express·외부 I/O(infraBannedPackages, 동적 `import()` 포함)·전역 `fetch` (service의 DB·HTTP 우회로 차단 — @nestjs/*·class-validator·class-transformer는 허용)",
     ],
   },
 
   common: {
-    role: "전역 공용 — 모듈 로직 밖의 수평 관심사. 최하위 계층이라 상향 의존 금지.",
+    role: "전역 공용 — 모듈 로직 밖의 수평 관심사. 최하위 계층이라 상향 의존 금지 — 예외 필터·interceptor·guard가 logger 등을 쓰도록 `infrastructure-shared`만 예외로 허용.",
     contains: [
       "인증 유틸 (Passport strategy 등) — `authentication/**`",
       "Route Guard — `guards/**`",
@@ -232,6 +241,7 @@ export const baseLayerSemantics = {
     ],
     forbids: [
       "허용 하위 폴더 외 경로에 파일 배치 (local/no-unknown-files가 거부)",
+      "`infrastructure`(DB·캐시·메일·외부 API) import",
     ],
   },
 
@@ -242,14 +252,14 @@ export const baseLayerSemantics = {
     ],
     forbids: [
       "다른 모든 레이어 import (model·common·infra 포함 — pure sink 보장)",
-      "프레임워크 의존성 (`@nestjs/*`, `class-validator` 등)",
+      "프레임워크 의존성 (`@nestjs/*`, `class-validator` 등)·외부 I/O(infraBannedPackages, 동적 `import()` 포함)·전역 `fetch` — model과 같은 수준",
     ],
     scope:
       "`baseBoundaryRules`에서 모든 from→to allow에 `common-pure` 동반 추가 — model 포함 어떤 레이어에서든 import 가능. 새 pure 폴더 풀 때는 element pattern에만 append.",
   },
 
   "infrastructure-shared": {
-    role: "외부 시스템 I/O가 없는 실행 환경 기능 — service 포함 어느 레이어든 직접 사용.",
+    role: "외부 시스템 I/O가 없는 실행 환경 기능 — service·controller·strategy·provider·common·infrastructure·libs에서 직접 사용. model·port·exception·dto·module-common·common-pure는 import 불가.",
     contains: [
       "Logger 설정 — `logger/**`",
       "Prometheus 메트릭 수집 — `metrics/**`",
@@ -260,7 +270,7 @@ export const baseLayerSemantics = {
       "모듈 도메인 로직 import (service/controller/provider)",
     ],
     scope:
-      "새 인프라 폴더는 외부 시스템과 I/O를 하면 `infrastructure`, 아니면 `infrastructure-shared`에 등록한다.",
+      "새 인프라 폴더는 외부 시스템과 I/O를 하면 `infrastructure`, 아니면 `infrastructure-shared`에 등록한다. common과는 서로 import 가능하므로 순환을 만들지 않는다 (import/no-cycle이 경고).",
   },
 
   infrastructure: {

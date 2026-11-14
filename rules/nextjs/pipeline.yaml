@@ -44,6 +44,8 @@ steps:
     monorepoOnly: true
   - builtin: peers
     packages:
+      # config 객체의 basePath(9.30+)가 필요 — 기존 범위 하한이 낮으면 올린다
+      - "eslint@^9.30.0"
       - "eslint-plugin-boundaries@>=7"
       - eslint-import-resolver-typescript
       - eslint-plugin-simple-import-sort

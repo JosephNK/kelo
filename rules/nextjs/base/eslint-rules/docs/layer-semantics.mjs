@@ -12,7 +12,8 @@ export const baseLayerSemantics = {
     ],
     forbids: [
       "React/Next.js import (baseDomainBannedPackages)",
-      "DB 드라이버 import (mongodb, pg, redis, typeorm 등)",
+      "HTTP 클라이언트·DB 드라이버·Node 내장 I/O 모듈 import (ky, axios, pg, mongoose, node:fs 등 — 동적 `import()` 포함)",
+      "I/O·브라우저 전역 (`fetch`·`globalThis.fetch`, XMLHttpRequest, WebSocket, navigator, window, localStorage 등)",
       "class 기반 도메인 (interface/type + 순수 함수 지향)",
     ],
     example: [
@@ -27,11 +28,13 @@ export const baseLayerSemantics = {
   },
 
   "domain-error": {
-    role: "도메인 특화 에러 타입. UI/HTTP 레이어에서 `instanceof`로 식별해 사용자 메시지 매핑.",
+    role: "도메인 특화 에러 타입. page·page-component·route-handler·http-repository에서 `instanceof`로 식별해 사용자 메시지 매핑 (shared-ui는 import 불가).",
     contains: [
       "한 feature의 도메인 에러 클래스 모음 — `src/domain/<feature>/errors.ts`",
     ],
-    forbids: ["React/Next.js/DB 드라이버 import (domain layer 동일 제약)"],
+    forbids: [
+      "React/Next.js·HTTP·DB·Node I/O import와 I/O·브라우저 전역 (domain layer 동일 제약)",
+    ],
     example: [
       "// src/domain/order/errors.ts",
       "export class OrderNotFoundError extends Error {",
@@ -49,7 +52,7 @@ export const baseLayerSemantics = {
       "Repository Port 외 outbound port(알림·결제·캐시 등)도 같은 파일에 동거 가능",
     ],
     forbids: [
-      "인터페이스 시그니처에 프레임워크 타입 (model/error만 사용)",
+      "인터페이스 시그니처에 프레임워크·HTTP 클라이언트 타입 (model/error만 사용)",
       "구현 코드 (→ http-repository)",
     ],
     example: [
@@ -69,6 +72,7 @@ export const baseLayerSemantics = {
     forbids: [
       "React Hook 호출 (`use*` — UI 전용)",
       "http-repository 직접 import (→ domain-port 주입으로만)",
+      "`fetch`·HTTP 클라이언트·DB 드라이버 직접 사용 (domain layer 동일 제약 — Port 뒤로)",
     ],
     example: [
       "// src/domain/order/service.ts",
@@ -142,12 +146,31 @@ export const baseLayerSemantics = {
     ].join("\n"),
   },
 
+  "http-barrel": {
+    role: "generated 공개 배럴 — `src/http/_generated/index.ts`. client·endpoints·types·services를 re-export해 `@/http/_generated` 한 경로로 import하게 한다. 원시 계층을 쓰는 http-mapper·http-repository·http-factory만 import.",
+    contains: [
+      "re-export 전용 — `src/http/_generated/index.ts` (generator 산출물)",
+    ],
+    forbids: [
+      "수기 편집 (kelo:nextjs-openapi-gen으로만 갱신)",
+      "http-client·http-endpoint·http-dto·http-service 외 import",
+      "http-hook·page·domain 등에서 import (원시 계층은 mapper·repository·factory 뒤에 둔다)",
+    ],
+    example: [
+      "// src/http/order/repository.ts",
+      "import { createApiClient, OrdersService, type OrderDto } from '@/http/_generated';",
+    ].join("\n"),
+  },
+
   "http-mapper": {
     role: "DTO ↔ Domain Model 변환 전담. snake_case → camelCase, nullable 정규화, enum 매핑 등.",
     contains: [
       "한 feature의 Mapper 클래스(static 메서드) — `src/http/<feature>/mapper.ts`",
     ],
-    forbids: ["비즈니스 로직 (순수 변환만; 계산/조합은 domain-service)"],
+    forbids: [
+      "비즈니스 로직 (순수 변환만; 계산/조합은 domain-service)",
+      "HTTP 클라이언트·DB 패키지 import·`fetch` 호출 (HTTP는 http-repository)",
+    ],
     example: [
       "// src/http/order/mapper.ts",
       "export class OrderMapper {",
@@ -209,6 +232,7 @@ export const baseLayerSemantics = {
     forbids: [
       "http-repository import (→ http-factory가 조립)",
       "UI 컴포넌트 import (훅은 데이터 계약만)",
+      "HTTP 클라이언트·DB 패키지 import·`fetch` 호출 (factory로 받은 service만 호출)",
     ],
     example: [
       "// src/http/order/hook.ts",
@@ -228,13 +252,14 @@ export const baseLayerSemantics = {
 
   // ─── Shared lib / DB ──────────────────────────────────────────────────────
   "lib-shared": {
-    role: "공용 유틸 함수. 내부 의존 0 — 다른 레이어 import 금지 (allow: []).",
+    role: "공용 유틸 함수. 내부 의존 0 — 다른 레이어 import 금지 (allow: []). domain을 제외한 소비 레이어(UI·page·route-handler·http feature 코드)에서 import.",
     contains: [
       "순수 유틸 함수 — `src/lib/utils/*.ts` (예: `cn.ts`, `format-date.ts`, `auth.ts`)",
     ],
     forbids: [
       "다른 레이어 import (순수 유틸 경계 유지)",
       "layered code 배치 (도메인/HTTP는 `src/domain/`, `src/http/`로 promote됨)",
+      "HTTP 클라이언트·DB 패키지 import·`fetch` 호출 (HTTP는 `src/http/`, DB는 `src/db/`·repository·factory에서만)",
     ],
   },
 
@@ -253,6 +278,8 @@ export const baseLayerSemantics = {
     role: "DB 드라이버 래퍼 — 클라이언트 초기화·커넥션 풀·트랜잭션 관리. MongoDB/PostgreSQL/Redis/TypeORM 드라이버 무관.",
     contains: ["DB 클라이언트 팩토리·커넥션 헬퍼 — `src/db/*.ts`"],
     forbids: ["프로젝트 내 다른 레이어 import (순수 래퍼; allow: [])"],
+    scope:
+      "DB 드라이버·ORM 패키지(baseDbPackages)는 여기와 http-repository·http-factory에서만 import 가능.",
   },
 
   // ─── Shared client hooks ──────────────────────────────────────────────────
@@ -347,6 +374,7 @@ export const baseLayerSemantics = {
     ],
     forbids: [
       "http-hook 호출 (데이터 페칭은 page-component에서)",
+      "HTTP 클라이언트·DB 패키지 import·`fetch` 호출 (HTTP는 `src/http/`, DB는 `src/db/`·repository·factory에서만)",
       "`React.FC` / `React.FunctionComponent` (baseRestrictedSyntax)",
     ],
     example: [
@@ -359,10 +387,11 @@ export const baseLayerSemantics = {
   },
 
   "page-component": {
-    role: "페이지 전용 Client Component. `src/app/[locale]/**/_components/`에 콜로케이션. http-hook으로 데이터 조회 + shared-ui 조합.",
+    role: "페이지 전용 Client Component. `src/app/[locale]/**/_components/`에 콜로케이션. http-hook으로 데이터 조회 + shared-ui 조합. domain-error로 에러 종류별 UI 분기.",
     contains: ["`'use client'` Client Component — `_components/<name>.tsx`"],
     forbids: [
       "domain-service 직접 호출 (→ http-hook을 통해서)",
+      "HTTP 클라이언트·DB 패키지 import·`fetch` 호출 (→ http-hook을 통해서)",
       "`React.FC` 사용 (baseRestrictedSyntax)",
     ],
     example: [
@@ -377,7 +406,7 @@ export const baseLayerSemantics = {
   },
 
   "page-provider": {
-    role: "페이지 전용 Provider — 설정/컨텍스트 래퍼. 공용 유틸(lib-shared)만 import.",
+    role: "페이지 전용 Provider — 설정/컨텍스트 래퍼. 공용 유틸(lib-shared)·공용 타입(shared-type)·공용 hook·style·theme만 import.",
     contains: ["Context Provider Client Component — `_providers/<name>.tsx`"],
     forbids: ["도메인/HTTP 레이어 import (설정 전달에만 집중)"],
   },
@@ -419,9 +448,15 @@ export const baseLayerSemantics = {
   },
 
   "shared-type": {
-    role: "프로젝트 전역 타입 선언 (i18n 키 타입 등). `src/lib/types/**`에 배치.",
-    contains: ["전역 타입 선언 — `src/lib/types/*.ts`"],
-    forbids: ["런타임 코드 (타입 선언 전용)"],
+    role: "프로젝트 공용 타입 선언 (i18n 키 타입 등). `src/lib/types/**`에 배치. 자신은 dictionary만 참조하고, domain 레이어에서는 import할 수 없다 (도메인은 자기 model만).",
+    contains: [
+      "공용 타입 선언 — `src/lib/types/*.ts`",
+      "ambient 선언 — `src/lib/types/*.d.ts` (같은 레이어로 분류)",
+    ],
+    forbids: [
+      "런타임 코드 (타입 선언 전용)",
+      "dictionary 외 다른 레이어 import",
+    ],
   },
 
   // ─── Server-rendered templates ────────────────────────────────────────────
@@ -439,6 +474,8 @@ export const baseLayerSemantics = {
       "UI 레이어 import (shared-ui/page-component 금지; 서버 경계 위반)",
       "비즈니스 로직 포함 (→ http-factory로 만든 service 호출에 집중)",
     ],
+    scope:
+      "프록시·외부 호출 용도로 `fetch`·HTTP 클라이언트 사용 허용 (`src/http/` 밖에서 유일한 예외, `src/proxy.ts`와 함께). DB 패키지는 금지 — http-factory로 만든 service를 쓴다.",
     example: [
       "// src/app/api/orders/[id]/route.ts",
       "export async function GET(",
@@ -470,7 +507,7 @@ export const baseLayerSemantics = {
   },
 
   page: {
-    role: "`src/app` 최상위 컨슈머 (Server Component). 위 패턴에 매칭 안 된 App Router 파일의 catch-all.",
+    role: "`src/app` 최상위 컨슈머 (Server Component). 위 패턴에 매칭 안 된 App Router 파일의 catch-all. domain-error로 에러 종류별 분기 가능.",
     contains: [
       "Server Component 페이지 — `page.tsx`",
       "Layout — `layout.tsx`",
@@ -480,6 +517,7 @@ export const baseLayerSemantics = {
       "Hook 호출 (Server Component는 `use*` 호출 금지; baseServerComponentRules)",
       "domain-service/http-repository 직접 import (→ 서버 데이터는 http-factory로 조립해 로드, props로 전달)",
       "http-hook 호출 (Client Component 전용 → page-component에서)",
+      "HTTP 클라이언트·DB 패키지 import·`fetch` 호출 (→ http-factory로 만든 service로 로드)",
     ],
   },
 };

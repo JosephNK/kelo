@@ -19,6 +19,9 @@ const SHARED_FILES = [
   "base/eslint-rules/builders/to-boundaries-policies.mjs",
   "base/eslint-rules/quality/sonarjs.mjs",
   "base/custom-rules/boundaries-unknown.mjs",
+  "base/custom-rules/no-restricted-dynamic-import.mjs",
+  "base/custom-rules/project-path.mjs",
+  "base/eslint-rules/builders/anchor-package-patterns.mjs",
 ];
 
 for (const file of SHARED_FILES) {

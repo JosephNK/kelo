@@ -30,6 +30,7 @@
 // =============================================================================
 
 import fs from "node:fs";
+import { rootedPath, toAbsolute } from "./project-path.mjs";
 
 const FEATURE_LAYERS = [
   {
@@ -66,27 +67,22 @@ export default {
         const filename = context.filename ?? context.getFilename?.() ?? "";
         if (!filename) return;
 
-        let layer = null;
-        let prefixIdx = -1;
-        for (const candidate of FEATURE_LAYERS) {
-          const idx = filename.indexOf(candidate.prefix);
-          if (idx !== -1) {
-            layer = candidate;
-            prefixIdx = idx;
-            break;
-          }
-        }
+        // 프로젝트 루트 기준 경로로 판정 (상위 경로의 src/domain·src/http 오판 방지)
+        const rooted = rootedPath(context);
+        if (!rooted) return;
+        const layer = FEATURE_LAYERS.find((candidate) =>
+          rooted.startsWith(candidate.prefix),
+        );
         if (!layer) return;
 
-        const after = filename.slice(prefixIdx + layer.prefix.length);
+        const after = rooted.slice(layer.prefix.length);
         const segments = after.split("/");
         if (segments.length < 2) return;
 
         const feature = segments[0];
         if (layer.layerRootAllowed.has(feature)) return;
 
-        const featureAbsPath =
-          filename.slice(0, prefixIdx + layer.prefix.length) + feature;
+        const featureAbsPath = toAbsolute(context, layer.prefix + feature);
 
         let entries;
         try {

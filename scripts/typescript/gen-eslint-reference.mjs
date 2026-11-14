@@ -1204,6 +1204,8 @@ function renderReference({
   domainBannedPackages,
   frameworkBannedPackages,
   infraBannedPackages,
+  httpClientPackages,
+  dbPackages,
   ruleOverrides,
   ignoredPaths,
   stackLabel,
@@ -1312,13 +1314,37 @@ function renderReference({
 
   if (infraBannedPackages?.length) {
     const body = [];
-    body.push("## Infra 금지 패키지 (service 레이어 차단)");
+    body.push("## Infra 금지 패키지 (provider·strategy 외 레이어 차단)");
     body.push("");
     if (jsdocMap.infraBannedPackages) {
       body.push(jsdocMap.infraBannedPackages);
       body.push("");
     }
     body.push(renderPackageBulletList(infraBannedPackages));
+    sections.push(body.join("\n"));
+  }
+
+  if (httpClientPackages?.length) {
+    const body = [];
+    body.push("## HTTP 호출 위치 제한 (src/http 밖 차단)");
+    body.push("");
+    if (jsdocMap.httpClientPackages) {
+      body.push(jsdocMap.httpClientPackages);
+      body.push("");
+    }
+    body.push(renderPackageBulletList(httpClientPackages));
+    sections.push(body.join("\n"));
+  }
+
+  if (dbPackages?.length) {
+    const body = [];
+    body.push("## DB 패키지 위치 제한 (db·repository·factory 밖 차단)");
+    body.push("");
+    if (jsdocMap.dbPackages) {
+      body.push(jsdocMap.dbPackages);
+      body.push("");
+    }
+    body.push(renderPackageBulletList(dbPackages));
     sections.push(body.join("\n"));
   }
 
@@ -1432,6 +1458,8 @@ function main() {
       "FrameworkBannedPackages",
     ),
     infraBannedPackages: findExportBySuffix(exportsMap, "InfraBannedPackages"),
+    httpClientPackages: findExportBySuffix(exportsMap, "HttpClientPackages"),
+    dbPackages: findExportBySuffix(exportsMap, "DbPackages"),
     boundaryIgnores: findExportBySuffix(exportsMap, "BoundaryIgnores"),
     ignores: findExportBySuffix(exportsMap, "Ignores"),
     config: findExportBySuffix(exportsMap, "Config"),
@@ -1465,6 +1493,8 @@ function main() {
   const domainBannedPackages = evalArr(resolved.domainBannedPackages);
   const frameworkBannedPackages = evalArr(resolved.frameworkBannedPackages);
   const infraBannedPackages = evalArr(resolved.infraBannedPackages);
+  const httpClientPackages = evalArr(resolved.httpClientPackages);
+  const dbPackages = evalArr(resolved.dbPackages);
 
   let ignoredPaths = [];
   if (resolved.boundaryIgnores) {
@@ -1547,6 +1577,8 @@ function main() {
     domainBannedPackages,
     frameworkBannedPackages,
     infraBannedPackages,
+    httpClientPackages,
+    dbPackages,
     ruleOverrides,
     ignoredPaths,
     stackLabel,

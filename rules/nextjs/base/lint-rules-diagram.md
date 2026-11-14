@@ -20,19 +20,20 @@ graph LR
     http_endpoint["http-endpoint"]
     http_dto["http-dto"]
     http_service["http-service"]
+    http_barrel["http-barrel"]
     http_mapper["http-mapper"]
     http_repository["http-repository"]
     http_factory["http-factory"]
     http_hook["http-hook"]
   end
+  subgraph g_shared [shared]
+    shared_type["shared-type"]
+    shared_hook["shared-hook"]
+    shared_ui["shared-ui"]
+  end
   subgraph g_lib [lib]
     lib_shared["lib-shared"]
     lib_shared_barrel["lib-shared-barrel"]
-  end
-  subgraph g_shared [shared]
-    shared_hook["shared-hook"]
-    shared_type["shared-type"]
-    shared_ui["shared-ui"]
   end
   subgraph g_page [page]
     page_component["page-component"]
@@ -53,25 +54,44 @@ graph LR
   domain_service --> domain_error
   http_service --> http_endpoint
   http_service --> http_dto
+  http_barrel --> http_client
+  http_barrel --> http_endpoint
+  http_barrel --> http_dto
+  http_barrel --> http_service
   http_mapper --> domain_model
   http_mapper --> http_dto
+  http_mapper --> http_barrel
+  http_mapper --> shared_type
+  http_mapper --> lib_shared
+  http_mapper --> lib_shared_barrel
   http_repository --> http_client
   http_repository --> http_endpoint
   http_repository --> http_dto
   http_repository --> http_service
+  http_repository --> http_barrel
   http_repository --> http_mapper
   http_repository --> domain_port
   http_repository --> domain_error
   http_repository --> domain_model
   http_repository --> db
+  http_repository --> shared_type
+  http_repository --> lib_shared
+  http_repository --> lib_shared_barrel
   http_factory --> domain_service
   http_factory --> domain_port
   http_factory --> http_repository
   http_factory --> http_client
+  http_factory --> http_barrel
   http_factory --> db
+  http_factory --> shared_type
+  http_factory --> lib_shared
+  http_factory --> lib_shared_barrel
   http_hook --> http_factory
   http_hook --> domain_service
   http_hook --> domain_model
+  http_hook --> shared_type
+  http_hook --> lib_shared
+  http_hook --> lib_shared_barrel
   http_factory -.-> domain_model
   lib_shared_barrel --> lib_shared
   shared_hook --> lib_shared
@@ -82,6 +102,8 @@ graph LR
   shared_ui --> domain_model
   shared_ui --> shared_hook
   shared_ui --> shared_type
+  shared_ui --> lib_shared
+  shared_ui --> lib_shared_barrel
   shared_ui --> i18n_config
   shared_ui --> style
   shared_ui --> theme
@@ -89,6 +111,7 @@ graph LR
   page_component --> shared_ui
   page_component --> shared_hook
   page_component --> domain_model
+  page_component --> domain_error
   page_component --> server_action
   page_component --> lib_shared
   page_component --> lib_shared_barrel
@@ -98,6 +121,7 @@ graph LR
   page_component --> theme
   page_provider --> lib_shared
   page_provider --> lib_shared_barrel
+  page_provider --> shared_type
   page_provider --> shared_hook
   page_provider --> style
   page_provider --> theme
@@ -125,6 +149,7 @@ graph LR
   server_action --> i18n_config
   page --> http_factory
   page --> domain_model
+  page --> domain_error
   page --> page_component
   page --> page_provider
   page --> server_action

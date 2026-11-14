@@ -21,17 +21,21 @@ import {
   baseFileSizeRules,
   baseFrameworkBannedPackages,
   baseIgnores,
+  importResolverSettings,
   baseImmutabilityRules,
-  baseImportCycleRules,
+  baseInfraBannedPackages,
   buildArchitectureBoundaries,
+  buildImportCycleRules,
   buildLayerRestrictions,
   resolvePathAliasPattern,
 } from "./base/eslint.rules.mjs";
 import {
+  assertEslintVersion,
   assertProjectConfig,
   loadLintConfig,
   lockInlineConfigBlock,
   projectIgnoresBlock,
+  withBasePath,
 } from "./lib/factory-helpers.mjs";
 
 /** kelo.lint.json에서 nestjs가 추가로 받는 금지 목록 키 (추가만, 기존 목록 제거 불가). */
@@ -45,6 +49,9 @@ const NESTJS_LINT_CONFIG_KEYS = [
  * `nestjs()`와 CLI(`kelo-lint-nestjs`)가 공유한다.
  */
 function buildKeloBlocks(root, lintConfig) {
+  // resolver의 tsconfig 경로를 root 기준 절대 경로로 — 실행 cwd와 무관하게 `@/*` alias를 푼다.
+  // boundaries·import/no-cycle 블록에 같은 값을 넘긴다.
+  const resolverSettings = importResolverSettings(root);
   return [
     // [1] 베이스 (ESLint + TS + Prettier + 공통 스타일 + 테스트 완화)
     ...baseConfig,
@@ -60,13 +67,14 @@ function buildKeloBlocks(root, lintConfig) {
 
     // [3] 헥사고날 레이어별 import 제한 — path alias 검사는
     //     package.json `kelo-rules.pathAliasCheck`로 토글
-    //     kelo.lint.json의 frameworkBannedPackages·infraBannedPackages는 뒤에 추가만 된다
+    //     kelo.lint.json의 frameworkBannedPackages·infraBannedPackages는 base 목록 뒤에 추가만 된다
+    //     (infra = 외부 I/O 패키지 — model/port/exception/service 공통 금지, 동적 import 포함)
     ...buildLayerRestrictions(
       [
         ...baseFrameworkBannedPackages,
         ...(lintConfig.frameworkBannedPackages ?? []),
       ],
-      lintConfig.infraBannedPackages ?? [],
+      [...baseInfraBannedPackages, ...(lintConfig.infraBannedPackages ?? [])],
       resolvePathAliasPattern(root),
     ),
 
@@ -79,6 +87,7 @@ function buildKeloBlocks(root, lintConfig) {
       [...baseBoundaryRules, ...(lintConfig.boundaryRules ?? [])],
       [...baseBoundaryIgnores, ...(lintConfig.boundaryIgnores ?? [])],
       root,
+      resolverSettings,
     ),
 
     // [6] 파일 크기 제한 (800 라인)
@@ -88,7 +97,7 @@ function buildKeloBlocks(root, lintConfig) {
     ...baseCustomRules,
 
     // [7-1] 순환 의존성 감지
-    ...baseImportCycleRules,
+    ...buildImportCycleRules(resolverSettings),
   ];
 }
 
@@ -106,21 +115,27 @@ export function nestjs({ root, project = [] } = {}) {
       "[kelo] nestjs({ root })가 필요합니다 — eslint.config.mjs에서 `root: import.meta.dirname`을 전달하세요.",
     );
   }
+  assertEslintVersion();
   const lintConfig = loadLintConfig(root, NESTJS_LINT_CONFIG_KEYS);
   const keloBlocks = buildKeloBlocks(root, lintConfig);
   assertProjectConfig(project, keloBlocks);
 
-  return [
-    ...keloBlocks,
+  // 모든 블록의 files·ignores를 프로젝트 루트 기준으로 (실행 cwd·`-c` 경로와 무관).
+  // 프로젝트 블록도 root 기준으로 쓰인 경로라 같이 붙이되, 직접 basePath를 쓴 블록은 그대로 둔다.
+  return withBasePath(
+    [
+      ...keloBlocks,
 
-    // 프로젝트 전용 추가 규칙 (eslint.project.config.mjs)
-    ...project,
+      // 프로젝트 전용 추가 규칙 (eslint.project.config.mjs)
+      ...project,
 
-    // inline disable 주석 무시
-    lockInlineConfigBlock,
+      // inline disable 주석 무시
+      lockInlineConfigBlock,
 
-    // [8] 전역 ignore (빌드 산출물 등) + kelo.lint.json `ignores`
-    baseIgnores,
-    ...projectIgnoresBlock(lintConfig.ignores),
-  ];
+      // [8] 전역 ignore (빌드 산출물 등) + kelo.lint.json `ignores`
+      baseIgnores,
+      ...projectIgnoresBlock(lintConfig.ignores),
+    ],
+    root,
+  );
 }

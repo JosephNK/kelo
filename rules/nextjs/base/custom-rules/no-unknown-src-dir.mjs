@@ -34,6 +34,7 @@
 // =============================================================================
 
 import fs from "node:fs";
+import { rootedPath, toAbsolute } from "./project-path.mjs";
 
 const ALLOWED_SRC_DIRS = new Set([
   "app",
@@ -72,10 +73,10 @@ export default {
         const filename = context.filename ?? context.getFilename?.() ?? "";
         if (!filename) return;
 
-        const idx = filename.indexOf(SRC_MARKER);
-        if (idx === -1) return;
+        // 프로젝트 루트 기준 경로로 판정 (상위 경로의 src 오판 방지)
+        if (!rootedPath(context)?.startsWith(SRC_MARKER)) return;
 
-        const srcAbsPath = filename.slice(0, idx + SRC_MARKER.length - 1);
+        const srcAbsPath = toAbsolute(context, "src");
 
         let entries;
         try {

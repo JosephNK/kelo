@@ -34,6 +34,7 @@
 import fs from "node:fs";
 
 import { MODULE_LAYER_DIRS } from "../eslint-rules/settings/boundary-module-layers.mjs";
+import { rootedPath, toAbsolute } from "./project-path.mjs";
 
 // 레이어 폴더 이름 (헥사고날 8개 + 모듈 내부 `common`) — boundary element와 같은 SSOT.
 const LAYERS = MODULE_LAYER_DIRS;
@@ -90,10 +91,11 @@ export default {
           return;
         }
 
-        const idx = filename.indexOf(PATH_PREFIX);
-        if (idx === -1) return;
+        // 프로젝트 루트 기준 경로로 판정 (상위 경로의 src/modules 오판 방지)
+        const rooted = rootedPath(context);
+        if (!rooted?.startsWith(PATH_PREFIX)) return;
 
-        const rest = filename.slice(idx + PATH_PREFIX.length);
+        const rest = rooted.slice(PATH_PREFIX.length);
         const allSegments = rest.split("/");
         if (allSegments.length < 2) return;
 
@@ -138,7 +140,7 @@ export default {
         }
 
         // 도메인 폴더 디스크 경로 → readdir로 직속 하위 디렉토리 전수 검사
-        const prefix = filename.slice(0, idx + PATH_PREFIX.length);
+        const prefix = `${toAbsolute(context, PATH_PREFIX)}/`;
         const domainAbsPath = prefix + domainSegments.join("/");
 
         let entries;

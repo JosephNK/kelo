@@ -39,9 +39,26 @@ export const baseBoundaryRules = [
     allow: [{ to: { type: "http-endpoint" } }, { to: { type: "http-dto" } }],
   },
   {
+    // Barrel: generated 공개 배럴(`@/http/_generated`). 원시 계층 re-export 전용.
+    from: { type: "http-barrel" },
+    allow: [
+      { to: { type: "http-client" } },
+      { to: { type: "http-endpoint" } },
+      { to: { type: "http-dto" } },
+      { to: { type: "http-service" } },
+    ],
+  },
+  {
     // Mapper: DTO → Domain 변환 전용. 두 타입 모두 참조 필요
     from: { type: "http-mapper" },
-    allow: [{ to: { type: "domain-model" } }, { to: { type: "http-dto" } }],
+    allow: [
+      { to: { type: "domain-model" } },
+      { to: { type: "http-dto" } },
+      { to: { type: "http-barrel" } },
+      { to: { type: "shared-type" } },
+      { to: { type: "lib-shared" } },
+      { to: { type: "lib-shared-barrel" } },
+    ],
     scope: "module",
   },
   {
@@ -54,11 +71,15 @@ export const baseBoundaryRules = [
       { to: { type: "http-endpoint" } },
       { to: { type: "http-dto" } }, // type-safe `client.get<UserDto>(...)` 호출용
       { to: { type: "http-service" } }, // generated 서비스 인스턴스화
+      { to: { type: "http-barrel" } }, // 위 원시 계층을 `@/http/_generated`로 한 번에
       { to: { type: "http-mapper" } },
       { to: { type: "domain-port" } },
       { to: { type: "domain-error" } },
       { to: { type: "domain-model" } },
       { to: { type: "db" } },
+      { to: { type: "shared-type" } },
+      { to: { type: "lib-shared" } },
+      { to: { type: "lib-shared-barrel" } },
     ],
     scope: "module",
   },
@@ -70,7 +91,11 @@ export const baseBoundaryRules = [
       { to: { type: "domain-port" } },
       { to: { type: "http-repository" } },
       { to: { type: "http-client" } },
+      { to: { type: "http-barrel" } },
       { to: { type: "db" } },
+      { to: { type: "shared-type" } },
+      { to: { type: "lib-shared" } },
+      { to: { type: "lib-shared-barrel" } },
     ],
     scope: "module",
   },
@@ -81,6 +106,9 @@ export const baseBoundaryRules = [
       { to: { type: "http-factory" } },
       { to: { type: "domain-service" } }, // service 타입 참조용
       { to: { type: "domain-model" } }, // useMutation/useQuery 타입 시그니처용
+      { to: { type: "shared-type" } },
+      { to: { type: "lib-shared" } },
+      { to: { type: "lib-shared-barrel" } },
     ],
     scope: "module",
   },
@@ -105,7 +133,7 @@ export const baseBoundaryRules = [
     allow: [{ to: { type: "domain-port" } }],
     scope: "cross-module",
   },
-  // lib-shared: src/lib 루트 공용 유틸. 내부 의존 0개 (순수 유틸만)
+  // lib-shared: src/lib/utils 공용 유틸. 내부 의존 0개 (순수 유틸만) — domain을 뺀 소비 레이어 전반에서 import 가능
   { from: { type: "lib-shared" }, allow: [] },
   // lib-shared-barrel: re-export 전용 (`src/lib/utils/index.ts`). barrel → leaf만 허용.
   // 다른 레이어에서 `@/lib/utils`로 한 번에 import할 수 있게 하되, utility 간 cross-import는 base의 lib-shared 규칙으로 여전히 차단.
@@ -140,6 +168,8 @@ export const baseBoundaryRules = [
       { to: { type: "shared-ui" } },
       { to: { type: "shared-hook" } },
       { to: { type: "shared-type" } },
+      { to: { type: "lib-shared" } },
+      { to: { type: "lib-shared-barrel" } },
       { to: { type: "i18n-config" } },
       { to: { type: "style" } },
       { to: { type: "theme" } },
@@ -147,13 +177,14 @@ export const baseBoundaryRules = [
   },
   {
     // 페이지 전용 컴포넌트: hook으로 데이터 조회 + UI 조합 + 공용 유틸 사용
-    // next-intl navigation 사용을 위해 i18n-config 허용.
+    // next-intl navigation 사용을 위해 i18n-config 허용. domain-error는 에러 종류별 UI 분기(`instanceof`)용.
     from: { type: "page-component" },
     allow: [
       { to: { type: "http-hook" } },
       { to: { type: "shared-ui" } },
       { to: { type: "shared-hook" } },
       { to: { type: "domain-model" } },
+      { to: { type: "domain-error" } },
       { to: { type: "page-component" } },
       { to: { type: "server-action" } }, // form action·mutation 호출
       { to: { type: "lib-shared" } },
@@ -165,11 +196,12 @@ export const baseBoundaryRules = [
     ],
   },
   {
-    // 페이지 Provider: 설정/컨텍스트 래퍼. 공용 유틸·hook + 테마 토큰 적용용 style/theme 허용.
+    // 페이지 Provider: 설정/컨텍스트 래퍼. 공용 유틸·타입·hook + 테마 토큰 적용용 style/theme 허용.
     from: { type: "page-provider" },
     allow: [
       { to: { type: "lib-shared" } },
       { to: { type: "lib-shared-barrel" } },
+      { to: { type: "shared-type" } },
       { to: { type: "shared-hook" } },
       { to: { type: "style" } },
       { to: { type: "theme" } },
@@ -219,6 +251,8 @@ export const baseBoundaryRules = [
       { to: { type: "lib-shared" } }, // 순수 공용 유틸 (의존 0개라 서버 코드에서도 안전)
       { to: { type: "lib-shared-barrel" } },
       { to: { type: "shared-type" } },
+      { to: { type: "lib-shared" } },
+      { to: { type: "lib-shared-barrel" } },
       { to: { type: "i18n-config" } },
     ],
   },
@@ -245,10 +279,12 @@ export const baseBoundaryRules = [
     // layout/page에서 next-intl routing·navigation 사용을 위해 i18n-config 허용.
     // layout.tsx의 `import '@/styles/globals.css'` 같은 side-effect import 위해 style 허용.
     // layout.tsx에서 디자인 시스템 ThemeProvider에 주입하기 위해 theme 허용.
+    // domain-error는 에러 종류별 분기(notFound() 등)용.
     from: { type: "page" },
     allow: [
       { to: { type: "http-factory" } },
       { to: { type: "domain-model" } },
+      { to: { type: "domain-error" } },
       { to: { type: "page-component" } },
       { to: { type: "page-provider" } },
       { to: { type: "server-action" } }, // <form action> 바인딩
@@ -257,6 +293,8 @@ export const baseBoundaryRules = [
       { to: { type: "lib-shared-barrel" } },
       { to: { type: "dictionary" } },
       { to: { type: "shared-type" } },
+      { to: { type: "lib-shared" } },
+      { to: { type: "lib-shared-barrel" } },
       { to: { type: "i18n-config" } },
       { to: { type: "style" } },
       { to: { type: "theme" } },

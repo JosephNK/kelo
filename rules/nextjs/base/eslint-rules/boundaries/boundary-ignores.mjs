@@ -1,6 +1,6 @@
 /**
  * Boundary 검사 제외 (local/no-unknown-files 오탐 방지).
- * 테스트/스펙/설정, 루트 메타 파일, 프레임워크 진입점(`src/proxy.ts`, `src/instrumentation*.ts`), scripts/e2e 빌드 유틸, 전역 타입,
+ * 테스트/스펙/설정, 루트 메타 파일·루트 `*.d.ts`·`types/**`, 프레임워크 진입점(`src/proxy.ts`, `src/instrumentation*.ts`), scripts/e2e 빌드 유틸,
  * 모노레포 sibling workspace로 resolve된 import 등.
  */
 export const baseBoundaryIgnores = [
@@ -17,7 +17,6 @@ export const baseBoundaryIgnores = [
   "src/instrumentation.ts",
   "src/instrumentation-client.ts",
   "types/**",
-  "src/lib/types/**",
   ".kelo/**",
   "scripts/**",
   "e2e/**",

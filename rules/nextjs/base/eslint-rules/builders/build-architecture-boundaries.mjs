@@ -3,7 +3,7 @@ import boundaries from "eslint-plugin-boundaries";
 
 import keloLocalPlugin from "../../custom-rules/index.mjs";
 import { baseBoundaryIgnores } from "../boundaries/boundary-ignores.mjs";
-import { baseImportResolverSettings } from "../settings/import-resolver-settings.mjs";
+import { importResolverSettings } from "../settings/import-resolver-settings.mjs";
 import {
   guidancePolicies,
   internalDependencyOptions,
@@ -26,6 +26,7 @@ export function buildArchitectureBoundaries(
   rules,
   ignores = baseBoundaryIgnores,
   root = undefined,
+  resolverSettings = importResolverSettings(root),
 ) {
   const { folderElements, fileDescriptors, classification } =
     splitBoundaryElements(elements);
@@ -34,7 +35,7 @@ export function buildArchitectureBoundaries(
     {
       plugins: { boundaries, local: keloLocalPlugin },
       settings: {
-        ...baseImportResolverSettings,
+        ...resolverSettings,
         "boundaries/elements": folderElements,
         "boundaries/files": fileDescriptors,
         "boundaries/ignore": ignores,

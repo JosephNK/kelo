@@ -24,6 +24,7 @@
 
 - ORM 엔티티 정의 (→ `provider/*.orm-entity.ts`로 분리)
 - class 기반 도메인 모델 (interface/type + 순수 함수 지향)
+- 외부 I/O — infraBannedPackages(axios·pg·node:fs 등, 동적 `import()` 포함)·전역 `fetch`/XMLHttpRequest/WebSocket
 
 **Scope** — Entity 필드는 `readonly` 강제 (baseImmutabilityRules). 파일 suffix 강제 대상 제외 — 파일 분할 자유 (단, 하위 폴더 금지: local/no-nested-layer-dir).
 
@@ -50,6 +51,7 @@ export interface Order {
 **Forbids**
 
 - 프레임워크 타입 (@nestjs/*, express, class-validator 등)
+- I/O 라이브러리 타입 (`AxiosResponse` 등 infraBannedPackages — 도메인 타입으로 변환)
 - Express global namespace 참조 (`Express.Multer.File` 등 → 도메인 타입으로 변환)
 
 **Scope** — 인터페이스 시그니처엔 model/common 타입만 사용.
@@ -77,7 +79,8 @@ export const ORDER_REPOSITORY_PORT = Symbol('OrderRepositoryPort');
 **Forbids**
 
 - @nestjs/* 대부분 (Injectable/Inject/OnEvent만 예외 허용)
-- 인프라 SDK/ORM·`infrastructure`(DB·캐시·메일·외부 API) 직접 사용 (→ Outbound Port로 추상화)
+- typeorm·express·class-validator·class-transformer 등 frameworkBannedPackages (→ Port 뒤 provider/controller로)
+- 외부 I/O 직접 사용 — infraBannedPackages(axios·pg·ioredis·node:fs 등, 동적 `import()` 포함)·전역 `fetch`·`infrastructure`(DB·캐시·메일·외부 API) (→ Outbound Port로 추상화)
 
 **Scope** — logger·metrics·transaction(`infrastructure-shared`)은 직접 사용 가능. HTTP 관심사는 controller로 분리. `*.spec.ts`는 lint 완화 (mock/stub 자유).
 
@@ -106,6 +109,7 @@ export class CreateOrderService implements CreateOrderPort {
 **Forbids**
 
 - Entity 직접 return (→ Response DTO로 매핑; local/no-entity-return)
+- typeorm·외부 I/O(infraBannedPackages, 동적 `import()` 포함)·전역 `fetch` (→ Port를 통해 service·provider로)
 - catch 블록의 예외 미매핑 (local/require-map-domain-exception)
 
 **Scope** — service는 Inbound Port를 통해서만 호출 (DI 컨테이너가 Port ↔ Service 바인딩). NestJS 생태계(Guard/Pipe/Interceptor) 자유 사용.
@@ -140,7 +144,7 @@ export class OrderController {
 - service/controller/provider 직접 import (DI 컨테이너로 Port 통해 위임)
 - ORM 엔티티 직접 사용 (→ Port를 통해 추상화)
 
-**Scope** — controller와 동일하게 NestJS 생태계 자유 사용. 비즈니스 로직은 Port 호출로 위임 (validate() 안에서 service 직접 호출 금지).
+**Scope** — controller와 동일하게 NestJS 생태계 자유 사용. 비즈니스 로직은 Port 호출로 위임 (validate() 안에서 service 직접 호출 금지). Passport·JWKS 조회 등 외부 호출이 정당할 수 있어 외부 I/O 금지는 적용하지 않는다.
 
 ```ts
 // strategy/jwt.strategy.ts
@@ -174,7 +178,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 - ORM 엔티티를 도메인 Entity로 재사용 (model과 분리, 매퍼로 변환)
 - 다른 모듈의 provider(ORM 엔티티) import — 모듈 간 관계는 ID 컬럼으로 참조하고 조인은 쿼리로
 
-**Scope** — `*.orm-entity.ts`의 Date 컬럼은 `timestamptz` 강제 (local/require-timestamptz). ORM/SDK 자유 사용.
+**Scope** — `*.orm-entity.ts`의 Date 컬럼은 `timestamptz` 강제 (local/require-timestamptz). ORM/SDK 자유 사용. 같은 모듈의 도메인 예외(exception)를 던질 수 있다.
 
 ```ts
 // provider/order-repository.adapter.ts
@@ -202,6 +206,7 @@ export class OrderRepositoryAdapter implements OrderRepositoryPort {
 **Forbids**
 
 - `HttpException` 등 NestJS HTTP 타입 상속 (도메인 순수성 유지)
+- 프레임워크 패키지(@nestjs/*, class-validator, express, typeorm 등)·infraBannedPackages import, 전역 `fetch`
 
 ```ts
 // exception/order-not-found.error.ts
@@ -225,6 +230,7 @@ export class OrderNotFoundError extends DomainError {
 **Forbids**
 
 - bare `*ResponseDto` 네이밍 (→ `*DataResponseDto`/`*ItemDto`; local/dto-naming-convention)
+- typeorm·외부 I/O(infraBannedPackages, 동적 `import()` 포함)·전역 `fetch`
 - Union 타입 (`A | B`) / 필드-데코레이터 nullable 불일치 (local/dto-union-type-restriction, local/dto-nullable-match)
 - `oneOf` 사용 (local/no-dto-oneof)
 
@@ -252,6 +258,7 @@ export class CreateOrderRequestDto {
 
 - 같은 모듈의 service/controller/strategy/provider import (계약인 model·port·dto와 전역 common만 허용)
 - 다른 모듈에서 import (필요하면 model로 옮기거나 전역 `src/common`으로 올린다)
+- typeorm·express·외부 I/O(infraBannedPackages, 동적 `import()` 포함)·전역 `fetch` (service의 DB·HTTP 우회로 차단 — @nestjs/*·class-validator·class-transformer는 허용)
 
 ### `common-pure`
 
@@ -264,13 +271,13 @@ export class CreateOrderRequestDto {
 **Forbids**
 
 - 다른 모든 레이어 import (model·common·infra 포함 — pure sink 보장)
-- 프레임워크 의존성 (`@nestjs/*`, `class-validator` 등)
+- 프레임워크 의존성 (`@nestjs/*`, `class-validator` 등)·외부 I/O(infraBannedPackages, 동적 `import()` 포함)·전역 `fetch` — model과 같은 수준
 
 **Scope** — `baseBoundaryRules`에서 모든 from→to allow에 `common-pure` 동반 추가 — model 포함 어떤 레이어에서든 import 가능. 새 pure 폴더 풀 때는 element pattern에만 append.
 
 ### `common`
 
-**Role** — 전역 공용 — 모듈 로직 밖의 수평 관심사. 최하위 계층이라 상향 의존 금지.
+**Role** — 전역 공용 — 모듈 로직 밖의 수평 관심사. 최하위 계층이라 상향 의존 금지 — 예외 필터·interceptor·guard가 logger 등을 쓰도록 `infrastructure-shared`만 예외로 허용.
 
 **Contains**
 
@@ -290,10 +297,11 @@ export class CreateOrderRequestDto {
 **Forbids**
 
 - 허용 하위 폴더 외 경로에 파일 배치 (local/no-unknown-files가 거부)
+- `infrastructure`(DB·캐시·메일·외부 API) import
 
 ### `infrastructure-shared`
 
-**Role** — 외부 시스템 I/O가 없는 실행 환경 기능 — service 포함 어느 레이어든 직접 사용.
+**Role** — 외부 시스템 I/O가 없는 실행 환경 기능 — service·controller·strategy·provider·common·infrastructure·libs에서 직접 사용. model·port·exception·dto·module-common·common-pure는 import 불가.
 
 **Contains**
 
@@ -306,7 +314,7 @@ export class CreateOrderRequestDto {
 - 외부 시스템 I/O 코드 (DB 조회·메일 발송·외부 API) — `infrastructure`에 둔다
 - 모듈 도메인 로직 import (service/controller/provider)
 
-**Scope** — 새 인프라 폴더는 외부 시스템과 I/O를 하면 `infrastructure`, 아니면 `infrastructure-shared`에 등록한다.
+**Scope** — 새 인프라 폴더는 외부 시스템과 I/O를 하면 `infrastructure`, 아니면 `infrastructure-shared`에 등록한다. common과는 서로 import 가능하므로 순환을 만들지 않는다 (import/no-cycle이 경고).
 
 ### `infrastructure`
 
@@ -358,10 +366,10 @@ export class CreateOrderRequestDto {
 | `service` | `model`, `port`, `exception`, `module-common`, `common`, `common-pure`, `infrastructure-shared` | `model`, `port` |
 | `controller` | `port`, `dto`, `model`, `exception`, `module-common`, `common`, `common-pure`, `libs`, `infrastructure-shared` | `model`, `port` |
 | `strategy` | `port`, `dto`, `model`, `exception`, `module-common`, `common`, `common-pure`, `libs`, `infrastructure-shared` | `model`, `port` |
-| `provider` | `port`, `model`, `module-common`, `common`, `common-pure`, `infrastructure`, `infrastructure-shared`, `provider`, `libs` | `model`, `port` |
+| `provider` | `port`, `model`, `exception`, `module-common`, `common`, `common-pure`, `infrastructure`, `infrastructure-shared`, `provider`, `libs` | `model`, `port` |
 | `dto` | `model`, `module-common`, `common`, `common-pure`, `dto` | `model` |
 | `module-common` | `module-common`, `model`, `port`, `dto`, `common`, `common-pure` | 없음 |
-| `common` | `common`, `common-pure` | _(모듈 무관)_ |
+| `common` | `common`, `common-pure`, `infrastructure-shared` | _(모듈 무관)_ |
 | `common-pure` | `common-pure` | _(모듈 무관)_ |
 | `infrastructure` | `infrastructure`, `infrastructure-shared`, `common`, `common-pure` | _(모듈 무관)_ |
 | `infrastructure-shared` | `infrastructure-shared`, `infrastructure`, `common`, `common-pure` | _(모듈 무관)_ |
@@ -369,15 +377,74 @@ export class CreateOrderRequestDto {
 
 ## Framework 금지 패키지 (순수 레이어 차단)
 
-순수 레이어(model/port/exception)에서 import 금지되는 프레임워크 패키지.
-테스트 용이성·이식성 보장 위해 프레임워크 중립 유지.
-TypeORM 타입(@Entity, Repository 등)은 provider/(Port 구현체)·infrastructure/(커넥션)에서만 사용.
+순수 레이어(model/port/exception, `src/common/constants`)와 service에서 import 금지되는 프레임워크 패키지 — 테스트 용이성·이식성 위해 프레임워크 중립 유지.
+service는 `@nestjs/*` 중 Injectable·Inject·OnEvent만 예외이고, TypeORM 타입(@Entity, Repository 등)은 provider/·infrastructure/에서만 사용.
 
 - `@nestjs/*`
 - `class-validator`
 - `class-transformer`
 - `express` (+ 서브경로)
 - `typeorm` (+ 서브경로)
+
+## Infra 금지 패키지 (provider·strategy 외 레이어 차단)
+
+provider·strategy를 뺀 레이어(model/port/exception/service/dto/controller, 모듈 common, `src/common/constants`)에서 import 금지되는 외부 I/O 패키지·Node 내장 I/O 모듈 — 외부 I/O는 Port 뒤 provider/에서만.
+패키지 이름은 하위 경로(`axios/*`)까지, 동적 `import()`도 함께 막고, 프로젝트 SDK는 `kelo.lint.json`의 `infraBannedPackages`로 추가한다.
+
+- `axios`
+- `got`
+- `node-fetch`
+- `undici`
+- `ky`
+- `superagent`
+- `pg`
+- `mysql2`
+- `mongodb`
+- `mongoose`
+- `redis`
+- `ioredis`
+- `knex`
+- `sequelize`
+- `prisma`
+- `@prisma/client`
+- `@mikro-orm/*`
+- `drizzle-orm`
+- `amqplib`
+- `kafkajs`
+- `bullmq`
+- `bull`
+- `nats`
+- `mqtt`
+- `@aws-sdk/*`
+- `aws-sdk`
+- `@google-cloud/*`
+- `@azure/*`
+- `firebase-admin`
+- `nodemailer`
+- `@sendgrid/*`
+- `twilio`
+- `fs`
+- `node:fs`
+- `http`
+- `node:http`
+- `https`
+- `node:https`
+- `http2`
+- `node:http2`
+- `net`
+- `node:net`
+- `tls`
+- `node:tls`
+- `dgram`
+- `node:dgram`
+- `dns`
+- `node:dns`
+- `child_process`
+- `node:child_process`
+- `worker_threads`
+- `node:worker_threads`
+- `cluster`
+- `node:cluster`
 
 ## Rule Overrides (코드 작성 주의)
 

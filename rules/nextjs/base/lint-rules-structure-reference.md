@@ -54,6 +54,7 @@
     │   ├── _generated/
     │   │   ├── client.ts         # http-client — HTTP 클라이언트 팩토리 (generated, 이전 위치 `src/http/client.ts` 포함)
     │   │   ├── endpoints.ts      # http-endpoint — (generated) URL 헬퍼
+    │   │   ├── index.ts          # http-barrel — 공개 배럴, import 표면 `@/http/_generated` (mapper·repository·factory 전용)
     │   │   ├── services/
     │   │   │   └── *.ts          # http-service — (generated) tag별 API 서비스 클래스
     │   │   └── types.ts          # http-dto — (generated) DTO 타입
@@ -96,6 +97,7 @@
 | `http-endpoint` | `src/http/_generated/endpoints.ts` | `full` | (generated) URL 헬퍼 |
 | `http-dto` | `src/http/_generated/types.ts` | `full` | (generated) DTO 타입 |
 | `http-service` | `src/http/_generated/services/*.ts` | `full` | (generated) tag별 API 서비스 클래스 |
+| `http-barrel` | `src/http/_generated/index.ts` | `full` | (generated) 공개 배럴 `@/http/_generated` — 원시 계층 re-export |
 | `http-mapper` | `src/http/*/mapper.ts` | `full` | DTO ↔ Domain 변환 |
 | `http-repository` | `src/http/*/repository.ts` | `full` | Port 구현체 |
 | `http-factory` | `src/http/*/factory.ts` | `full` | Port 구현체를 끼워 service를 만드는 조립 지점 |

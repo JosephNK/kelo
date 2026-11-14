@@ -27,7 +27,7 @@ export const baseBoundaryElements = [
       "src/common/utils/**",
     ],
   }, // 전역 공용 (허용 하위 폴더만)
-  // 인프라는 외부 시스템 I/O 여부로 나눈다 — I/O 없는 실행 환경 기능은 shared(어느 레이어든), I/O는 Port 뒤 provider 전용
+  // 인프라는 외부 시스템 I/O 여부로 나눈다 — I/O 없는 실행 환경 기능은 shared(service·어댑터·common에서 직접 사용), I/O는 Port 뒤 provider 전용
   {
     type: "infrastructure-shared",
     pattern: [
@@ -35,7 +35,7 @@ export const baseBoundaryElements = [
       "src/infrastructure/metrics/**",
       "src/infrastructure/transaction/**",
     ],
-  }, // I/O 없는 실행 환경 기능 — service 포함 어느 레이어든 사용
+  }, // I/O 없는 실행 환경 기능 — service·controller·strategy·provider·common·infrastructure·libs에서 사용 (model·port·dto 등 순수 레이어는 불가)
   {
     type: "infrastructure",
     pattern: [

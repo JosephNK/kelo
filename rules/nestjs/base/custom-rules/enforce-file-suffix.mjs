@@ -23,6 +23,8 @@
 //   - index.ts (re-export 배럴)
 // =============================================================================
 
+import { rootedPath } from "./project-path.mjs";
+
 const LAYER_ALLOWED = {
   port: {
     suffixes: [".port.ts"],
@@ -55,7 +57,7 @@ const LAYER_ALLOWED = {
 };
 
 const LAYER_PATTERN =
-  /\/src\/modules\/[^/]+(?:\/[^/]+)*\/(port|service|controller|strategy|provider|dto|exception)\/[^/]*$/;
+  /^\/src\/modules\/[^/]+(?:\/[^/]+)*\/(port|service|controller|strategy|provider|dto|exception)\/[^/]*$/;
 
 /** @type {import('eslint').Rule.RuleModule} */
 export default {
@@ -87,7 +89,8 @@ export default {
           return;
         }
 
-        const match = filename.match(LAYER_PATTERN);
+        // 프로젝트 루트 기준 경로로 판정 (상위 경로의 src/modules 오판 방지)
+        const match = rootedPath(context)?.match(LAYER_PATTERN);
         if (!match) return;
 
         const layer = match[1];

@@ -24,6 +24,8 @@
 //     Annotation 강제는 별도 룰/컨벤션으로 보강.
 // =============================================================================
 
+import { rootedPath } from "./project-path.mjs";
+
 /**
  * import source가 entity 파일인지 판단.
  * "*.entity" 또는 경로에 `/model/` 이 포함된 모든 경우를 대상으로 한다.
@@ -76,7 +78,7 @@ function findEntityReference(typeNode, entityNames) {
 }
 
 const TARGET_PATTERN =
-  /\/src\/modules\/[^/]+(?:\/[^/]+)*\/(controller|service)\/[^/]*\.(controller|service)\.ts$/;
+  /^\/src\/modules\/[^/]+(?:\/[^/]+)*\/(controller|service)\/[^/]*\.(controller|service)\.ts$/;
 
 /** @type {import('eslint').Rule.RuleModule} */
 export default {
@@ -93,8 +95,8 @@ export default {
     schema: [],
   },
   create(context) {
-    const filename = context.filename ?? context.getFilename?.() ?? "";
-    if (!filename.match(TARGET_PATTERN)) {
+    // 프로젝트 루트 기준 경로로 판정 (상위 경로의 src/modules 오판 방지)
+    if (!rootedPath(context)?.match(TARGET_PATTERN)) {
       return {};
     }
 

@@ -6,6 +6,7 @@ import {
   noUnknownDependencies,
   noUnknownFiles,
 } from "./boundaries-unknown.mjs";
+import noRestrictedDynamicImport from "./no-restricted-dynamic-import.mjs";
 import requireApiProperty from "./require-api-property.mjs";
 import dtoNamingConvention from "./dto-naming-convention.mjs";
 import requireTimestamptz from "./require-timestamptz.mjs";
@@ -24,6 +25,8 @@ export default {
     // boundaries/no-unknown-* 래퍼 (안내 메시지) — build-architecture-boundaries가 켠다
     "no-unknown-files": noUnknownFiles,
     "no-unknown-dependencies": noUnknownDependencies,
+    // 금지 패키지의 동적 import() 차단 — 레이어별 금지 목록과 함께 builder가 켠다
+    "no-restricted-dynamic-import": noRestrictedDynamicImport,
     "require-api-property": requireApiProperty,
     "dto-naming-convention": dtoNamingConvention,
     "require-timestamptz": requireTimestamptz,

@@ -97,11 +97,11 @@ export const baseStructureAnnotations = {
       },
       {
         name: "logger",
-        note: "infrastructure-shared — Logging (어느 레이어든)",
+        note: "infrastructure-shared — Logging (service·어댑터·common·infra·libs)",
       },
       {
         name: "metrics",
-        note: "infrastructure-shared — Prometheus metrics (어느 레이어든)",
+        note: "infrastructure-shared — Prometheus metrics (service·어댑터·common·infra·libs)",
       },
       {
         name: "cache",
@@ -113,7 +113,7 @@ export const baseStructureAnnotations = {
       },
       {
         name: "transaction",
-        note: "infrastructure-shared — Transaction management (어느 레이어든)",
+        note: "infrastructure-shared — Transaction management (service·어댑터·common·infra·libs)",
       },
       {
         name: "external",

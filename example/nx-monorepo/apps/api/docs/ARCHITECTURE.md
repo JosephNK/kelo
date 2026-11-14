@@ -28,9 +28,9 @@
     │   ├── email/                      # infrastructure — Email delivery (provider 전용)
     │   ├── external/                   # infrastructure — External service clients (provider 전용)
     │   ├── i18n/                       # infrastructure — Internationalization (provider 전용)
-    │   ├── logger/                     # infrastructure-shared — Logging (어느 레이어든)
-    │   ├── metrics/                    # infrastructure-shared — Prometheus metrics (어느 레이어든)
-    │   └── transaction/                # infrastructure-shared — Transaction management (어느 레이어든)
+    │   ├── logger/                     # infrastructure-shared — Logging (service·어댑터·common·infra·libs)
+    │   ├── metrics/                    # infrastructure-shared — Prometheus metrics (service·어댑터·common·infra·libs)
+    │   └── transaction/                # infrastructure-shared — Transaction management (service·어댑터·common·infra·libs)
     ├── libs/
     │   └── **                          # libs — 독립 라이브러리
     └── modules/

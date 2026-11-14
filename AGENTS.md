@@ -11,7 +11,7 @@
 | `rules/{nextjs,nestjs}/base/eslint-rules/**` | `node scripts/typescript/gen-eslint-reference.mjs rules/<fw>/base/eslint.rules.mjs [--check]` |
 | `rules/nextjs/base/stylelint.rules.mjs` | `node scripts/typescript/gen-stylelint-reference.mjs rules/nextjs/base/stylelint.rules.mjs [--check]` |
 | `rules/flutter/**/custom-lint/**` | `node scripts/flutter/gen-custom-lint-reference.mjs [--check]` |
-| 공통 | `npm test` — 두 npm 패키지의 복사본 파일 동일성, Flutter lint 코드 접두어 등록 등 |
+| 공통 | `npm test` — 두 npm 패키지의 복사본 파일 동일성, Flutter lint 코드 접두어 등록, example에서 실제 ESLint로 도는 위반 fixture(`test/lint-fixtures.data.mjs`)와 example lint 0건 등 |
 
 새 파일을 패키지에 넣었다면 `cd rules/<fw> && npm pack --dry-run`으로 포함 여부를 확인한다.
 
@@ -47,6 +47,7 @@ node scripts/kelo.mjs setup -p example/<nextjs|nestjs|flutter|nx-monorepo> --no-
 
 - `--no-install`: example의 git 루트가 이 저장소라, 설치 시 husky `prepare`가 저장소 hook을 바꾸고 레지스트리 패키지가 로컬 pack을 덮어쓴다. 로컬 패키지는 `npm pack` 결과를 `node_modules/eslint-config-kelo-<fw>`에 푼다 (nx는 `scripts/pack-kelo-local.sh`).
 - `--analysis-path`: Flutter `kelo_analysis`를 상대 path 의존성으로 (절대 경로 금지).
+- example lint는 error·warning 0건이 기준이다 (규칙을 지키는 참조 구현 — ignore·disable로 덮지 않는다).
 - Flutter 위반 확인용 임시 파일은 `example/flutter/lib/features/probe/` 아래에 만들고 끝나면 지운다.
 
 ## 배포

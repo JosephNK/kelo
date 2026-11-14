@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm 버전은 example/nx-monorepo의 packageManager를 따른다
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: example/nx-monorepo/package.json
+
+      # rules/<fw> 패키지 engines: ^22.23.4 || ^24.22.1 || >=26.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            example/nextjs/package-lock.json
+
+      - name: Locate yarn/pnpm caches
+        id: cache-dirs
+        run: |
+          echo "yarn=$(yarn cache dir)" >> "$GITHUB_OUTPUT"
+          echo "pnpm=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.cache-dirs.outputs.yarn }}
+            ${{ steps.cache-dirs.outputs.pnpm }}
+          key: examples-${{ runner.os }}-${{ hashFiles('example/nestjs/yarn.lock', 'example/nx-monorepo/pnpm-lock.yaml') }}
+          restore-keys: examples-${{ runner.os }}-
+
+      - name: Install root dependencies
+        run: npm ci
+
+      # example 의존성 — --ignore-scripts: husky prepare가 저장소 hook을 바꾸지 않게
+      - name: Install example dependencies
+        run: |
+          (cd example/nextjs && npm ci --ignore-scripts)
+          (cd example/nestjs && yarn install --frozen-lockfile --ignore-scripts)
+          # nx는 pnpm overrides가 로컬 tarball(.local-packages, gitignore)을 가리켜
+          # tarball 체크섬이 체크아웃마다 달라지므로 frozen 설치가 불가능하다
+          (cd example/nx-monorepo && bash scripts/pack-kelo-local.sh && pnpm install --no-frozen-lockfile --ignore-scripts)
+
+      # 레지스트리 버전 대신 이 체크아웃의 rules/<fw>를 example에 풀어 넣는다
+      - name: Unpack local kelo packages into examples
+        run: |
+          for fw in nextjs nestjs; do
+            tgz=$(npm pack "./rules/$fw" --pack-destination "$RUNNER_TEMP" --ignore-scripts --silent | tail -1)
+            dest="example/$fw/node_modules/eslint-config-kelo-$fw"
+            rm -rf "$dest" && mkdir -p "$dest"
+            tar -xzf "$RUNNER_TEMP/$tgz" -C "$dest" --strip-components=1
+          done
+
+      - name: Test (unit + lint fixtures + example lint 0)
+        run: npm test
+
+      - name: Generated docs drift
+        run: |
+          node scripts/typescript/gen-eslint-reference.mjs rules/nextjs/base/eslint.rules.mjs --check
+          node scripts/typescript/gen-eslint-reference.mjs rules/nestjs/base/eslint.rules.mjs --check
+          node scripts/typescript/gen-stylelint-reference.mjs rules/nextjs/base/stylelint.rules.mjs --check
+          node scripts/flutter/gen-custom-lint-reference.mjs --check

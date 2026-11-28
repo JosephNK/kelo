@@ -78,29 +78,31 @@ node "$KELO_DIR/scripts/kelo.mjs" setup -p "$PROJECT_ROOT"
 - 실행 계획만 보려면 `--dry-run`, 의존성 설치를 건너뛰려면 `--no-install`.
 - 단계 실패 시 출력된 단계·메시지를 그대로 보고하고 중단합니다.
 
-## 3-1. 에이전트 도구 (`orchestration` 사용 시)
+## 3-1. 외부 도구
 
-`kelo.yaml`에 `orchestration`이 켜져 있으면(`false`·생략이 아니면) 에이전트가 쓰는 외부 도구가 이 PC에 있는지 확인합니다.
+kelo 커맨드·에이전트가 쓰는 외부 도구가 이 PC에 있는지 확인합니다. `kelo.yaml`에 `orchestration`이 켜져 있으면(`false`·생략이 아니면) `--scope setup,orchestration`, 아니면 `--scope setup`으로 실행합니다.
 
 ```bash
-node "$KELO_DIR/scripts/agent-deps.mjs" -p "$PROJECT_ROOT" --json
+node "$KELO_DIR/scripts/tool-deps.mjs" -p "$PROJECT_ROOT" --scope setup[,orchestration] --json
 ```
 
-| id | 쓰는 에이전트 | 설치 방식 |
-|---|---|---|
-| `open-code-review-plugin` | verifier (OCR delegate 리뷰) | `claude plugin` (사용자 범위) |
-| `ocr-cli` | verifier (위 스킬이 호출) | `npm install -g` |
-| `security-audit-skill` | security-auditor | 원본 저장소를 받아 `~/.claude/skills/security-audit`에 복사 |
+| id                        | scope         | 쓰는 곳                      | 설치 방식                                                   |
+| ------------------------- | ------------- | ---------------------------- | ----------------------------------------------------------- |
+| `context7-plugin`         | setup         | `/kelo:prd` (기술 스펙 조사) | `claude plugin install`                                     |
+| `open-code-review-plugin` | orchestration | verifier (OCR delegate 리뷰) | `claude plugin` (사용자 범위)                               |
+| `ocr-cli`                 | orchestration | verifier (위 스킬이 호출)    | `npm install -g`                                            |
+| `security-audit-skill`    | orchestration | security-auditor             | 원본 저장소를 받아 `~/.claude/skills/security-audit`에 복사 |
 
-- `installed: false`(또는 확인 실패한 `null`)인 항목이 있으면 무엇에 쓰이는지와 함께 보여주고, 설치할 항목을 사용자에게 **복수 선택**으로 받습니다. 사용자 PC에 전역 설치되므로 동의 없이 설치하지 않습니다. 고르지 않은 항목은 해당 에이전트가 그 단계를 건너뛰고 `INFRA-BLOCKER`로 보고한다고 알립니다
+- `installed: false`(또는 확인 실패한 `null`)인 항목이 있으면 무엇에 쓰이는지와 함께 보여주고, 설치할 항목을 사용자에게 **복수 선택**으로 받습니다. 사용자 PC에 전역 설치되므로 동의 없이 설치하지 않습니다. 고르지 않은 항목은 그 도구를 쓰는 단계가 건너뛰어진다고 알립니다 (verifier: OCR 리뷰, security-auditor: 보안 검증 전체, `/kelo:prd`: 기술 스펙 조사)
 - 고른 항목만 설치합니다:
 
   ```bash
-  node "$KELO_DIR/scripts/agent-deps.mjs" -p "$PROJECT_ROOT" --install <id...>
+  node "$KELO_DIR/scripts/tool-deps.mjs" -p "$PROJECT_ROOT" --install <id...>
   ```
 
 - 실패한 항목은 출력된 수동 설치 명령을 그대로 안내합니다 (`npm install -g` 권한 오류 등). 설치한 플러그인·스킬은 `/reload-plugins` 또는 새 세션부터 적용됩니다
-- implementer의 `/simplify`는 Claude Code 내장이라 확인하지 않습니다
+- **context7 인증**: 결과에 `action`이 있거나(`auth: needs-auth`) context7을 방금 설치했으면, `/reload-plugins` 후 `/mcp`에서 `plugin:context7:context7`을 골라 인증하라고 안내합니다. `auth: unknown`이면 같은 방법으로 상태를 확인하라고 안내합니다
+- implementer의 `/simplify`는 Claude Code 내장이라 확인하지 않습니다. `last30days`는 `/kelo:prd`가 처음 쓸 때 설치합니다
 
 ## 4. 확인 (Flutter)
 
@@ -124,7 +126,7 @@ git diff -- '*pubspec.lock' | grep -E '^[-+]    version:' | wc -l
 - 규칙 파일과 `model`은 세션 시작 시 로드되므로 **새 세션부터** 적용됩니다.
 - `/model`, `claude --model`, `ANTHROPIC_MODEL`이 settings의 `model`보다 우선합니다.
 - `kelo:implementer` / `kelo:verifier` / `kelo:security-auditor`는 플러그인에 포함되어 있고 에이전트 정의의 모델로 실행됩니다.
-- 3-1단계에서 설치하지 않은 도구가 있으면, 해당 에이전트가 그 단계를 건너뛴다는 점을 다시 알립니다 (verifier: OCR 리뷰, security-auditor: 보안 검증 전체).
+- 3-1단계에서 설치하지 않은 도구가 있으면, 그 도구를 쓰는 단계가 건너뛰어진다는 점을 다시 알립니다.
 - `orchestration: false`로 바꿔 setup을 다시 실행하면 규칙 파일을 지우고, `model`이 setup이 쓴 값 그대로일 때만 이전 값으로 복원합니다 (이전 값이 없었으면 키를 지우고, 그 뒤 바뀐 `model`은 그대로 둡니다).
 
 ## 6. 진단

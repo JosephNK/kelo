@@ -101,7 +101,7 @@ workspaces:
 
 ### 오케스트레이션 모드 (`orchestration`)
 
-메인 세션은 분석·설계만 하고 구현은 `kelo:implementer`, 검증은 `kelo:verifier`, 보안 민감 변경의 보안 검증과 요청 시 저장소 보안 감사는 `kelo:security-auditor`(모두 플러그인 포함 서브에이전트)에 위임합니다. 에이전트가 쓰는 외부 도구(verifier: `open-code-review` 플러그인·`ocr` CLI, security-auditor: [security-audit 스킬](https://github.com/cloudflare/security-audit-skill))는 setup이 확인하고, 없으면 사용자 동의를 받아 설치합니다 (`scripts/agent-deps.mjs`). setup이 모든 단계 뒤 루트에서 `scripts/gen-orchestration.mjs`를 실행해 `.claude/rules/kelo-orchestration.md`를 쓰고 `.claude/settings.json`의 `model` 키만 설정합니다 (나머지 키 보존). `.claude/`는 세션을 시작하는 디렉터리 기준이라 모노레포에서도 루트 키입니다.
+메인 세션은 분석·설계만 하고 구현은 `kelo:implementer`, 검증은 `kelo:verifier`, 보안 민감 변경의 보안 검증과 요청 시 저장소 보안 감사는 `kelo:security-auditor`(모두 플러그인 포함 서브에이전트)에 위임합니다. 에이전트가 쓰는 외부 도구(verifier: `open-code-review` 플러그인·`ocr` CLI, security-auditor: [security-audit 스킬](https://github.com/cloudflare/security-audit-skill))는 setup이 확인하고, 없으면 사용자 동의를 받아 설치합니다 (`scripts/tool-deps.mjs`). setup이 모든 단계 뒤 루트에서 `scripts/gen-orchestration.mjs`를 실행해 `.claude/rules/kelo-orchestration.md`를 쓰고 `.claude/settings.json`의 `model` 키만 설정합니다 (나머지 키 보존). `.claude/`는 세션을 시작하는 디렉터리 기준이라 모노레포에서도 루트 키입니다.
 
 | 값                 | 효과                                                           |
 | ------------------ | -------------------------------------------------------------- |
@@ -163,12 +163,13 @@ node scripts/kelo.mjs setup    -p <dir> [--dry-run] [--no-install] [--move-app]
 
 ### Cross-Framework
 
-| Command                   | Description                                         |
-| ------------------------- | --------------------------------------------------- |
-| `/kelo:commit`            | 변경 분석 → 한국어 커밋 메시지 자동 생성 (3개 후보) |
-| `/kelo:check-conventions` | 브랜치 변경 파일을 CONVENTIONS.md 팀 결정과 대조    |
-| `/kelo:typeorm-migration` | TypeORM 마이그레이션 SQL 생성 (dev/prod 분리)       |
-| `/kelo:update-plugin-ref` | `flutter_leaf_kit` git ref 일괄 업데이트            |
+| Command                   | Description                                                           |
+| ------------------------- | --------------------------------------------------------------------- |
+| `/kelo:prd`               | 시장·트렌드(last30days)·기술 스펙(context7) 조사 → `docs/PRD.md` 초안 |
+| `/kelo:commit`            | 변경 분석 → 한국어 커밋 메시지 자동 생성 (3개 후보)                   |
+| `/kelo:check-conventions` | 브랜치 변경 파일을 CONVENTIONS.md 팀 결정과 대조                      |
+| `/kelo:typeorm-migration` | TypeORM 마이그레이션 SQL 생성 (dev/prod 분리)                         |
+| `/kelo:update-plugin-ref` | `flutter_leaf_kit` git ref 일괄 업데이트                              |
 
 ## Generator Scripts
 

@@ -10,7 +10,7 @@ origin: Kelo
 - Git status: !`git status`
 - Staged changes: !`git diff --cached`
 - Unstaged changes: !`git diff`
-- Recent commits: !`git log --oneline -5`
+- Recent commits: !`git log --oneline -5 2>/dev/null || echo "(no commits yet)"`
 
 ## Arguments
 

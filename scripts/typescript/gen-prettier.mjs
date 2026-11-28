@@ -42,8 +42,8 @@ Examples:
 `;
 
 // Pinned versions — bump together when needed.
-const PRETTIER_VERSION = "^3.6.2";
-const PRETTIER_PLUGIN_TAILWINDCSS_VERSION = "^0.6.14";
+const PRETTIER_VERSION = "^3.10.1";
+const PRETTIER_PLUGIN_TAILWINDCSS_VERSION = "^0.8.1";
 
 function usage(code = 1) {
   (code === 0 ? process.stdout : process.stderr).write(HELP);

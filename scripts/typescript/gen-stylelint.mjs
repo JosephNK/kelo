@@ -130,12 +130,12 @@ export { default } from "${configPkg.name}/stylelint";
   // ── devDependencies ─────────────────────────────────────────────────────
   const dev = pkg.devDependencies || {};
   const devChanges = [];
-  // stylelint 17.x (Node 18+) — stylelint-config-standard 40.x is 17-compatible.
-  devChanges.push(setDep(dev, "stylelint", "^17.11.1"));
-  devChanges.push(setDep(dev, "stylelint-config-standard", "^40.0.0"));
+  // stylelint-config-standard 41.x requires stylelint ^18 — bump them together.
+  devChanges.push(setDep(dev, "stylelint", "^18.1.0"));
+  devChanges.push(setDep(dev, "stylelint-config-standard", "^41.1.0"));
   // Enforces token usage (stylelint.rules.mjs uses scale-unlimited/declaration-strict-value).
   // v1.11+ requires `ignoreFunctions: boolean` and string `message` (see stylelint.rules.mjs).
-  devChanges.push(setDep(dev, "stylelint-declaration-strict-value", "^1.11.1"));
+  devChanges.push(setDep(dev, "stylelint-declaration-strict-value", "^1.13.0"));
   // gen-eslint.mjs already pins the config package; re-sync here for idempotency.
   devChanges.push(
     setDep(

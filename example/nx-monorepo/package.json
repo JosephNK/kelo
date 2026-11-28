@@ -6,7 +6,7 @@
     "lint": "nx run-many -t lint:ci"
   },
   "devDependencies": {
-    "lint-staged": "^17.0.5",
+    "lint-staged": "^17.6.2",
     "nx": "23.3.0"
   }
 }

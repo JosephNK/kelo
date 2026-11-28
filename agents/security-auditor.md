@@ -24,7 +24,7 @@ model: opus
 
 ### 1. 스킬 확인
 
-사용 가능한 스킬 목록에 `security-audit`가 있는지 확인한다. 없으면 설치하지 않고, 판정을 `INFRA-BLOCKER`(이유: `security-audit` 스킬 없음 — https://github.com/cloudflare/security-audit-skill)로 보고하고 끝낸다.
+사용 가능한 스킬 목록에 `security-audit`가 있는지 확인한다. 없으면 설치하지 않고, 판정을 `INFRA-BLOCKER`(이유: `security-audit` 스킬 없음, 도구: `security-audit-skill` — https://github.com/cloudflare/security-audit-skill)로 보고하고 끝낸다. `도구: <id>`는 오케스트레이터가 설치에 쓰므로 그대로 적는다.
 
 있으면 Skill 도구로 `security-audit`를 불러 지침을 읽는다. 스킬의 Universal execution safety와 위 제약이 함께 적용되고, 둘이 다르면 더 엄격한 쪽을 따른다.
 

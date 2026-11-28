@@ -43,7 +43,7 @@ import { fileURLToPath } from "node:url";
 
 import { ensureGitRepo, normalizePath } from "./common.mjs";
 
-const DEFAULT_MODEL = "claude-fable-5-2";
+const DEFAULT_MODEL = "fable";
 const RULE_FILE = path.join(".claude", "rules", "kelo-orchestration.md");
 const SETTINGS_FILE = path.join(".claude", "settings.json");
 const STATE_RE = /^<!-- kelo-orchestration-state: (.*) -->$/;

@@ -36,7 +36,7 @@ node "$KELO_DIR/scripts/kelo.mjs" detect -p "$PROJECT_ROOT"
 - `single` — `project.framework`(감지 실패 시 `null`)를 보여주고 확정받습니다. 이어서 `stacks[<framework>]` 목록을 **설명과 함께 전부** 보여주고 선택받습니다(복수 선택, 없어도 됨). `name`(기본: `project.name`), AGENTS.md 생성 여부(기본: 예), Flutter면 `entryDir`(기본: `project.entryDir`)를 확인합니다.
 - `workspaces` — `workspaces` 후보 목록을 보여주고 포함할 워크스페이스와 framework를 확정받은 뒤, 워크스페이스마다 위와 같이 스택·이름·AGENTS 여부(·entryDir)를 받습니다.
 - `packageManager`는 감지값을 보여주고 다르면 고칩니다.
-- 오케스트레이션 모드 사용 여부(기본: 아니오 — 키 생략)를 묻습니다. 메인 세션이 분석·설계만 하고 구현·검증은 `kelo:implementer` / `kelo:verifier`에 위임하는 모드입니다. 사용하면 메인 세션 모델(기본: `claude-fable-5-2`, 별칭 `opus` 등이나 풀 ID 가능)을 확인합니다. 루트 설정이라 모노레포에서도 워크스페이스가 아닌 최상위에 둡니다.
+- 오케스트레이션 모드 사용 여부(기본: 아니오 — 키 생략)를 묻습니다. 메인 세션이 분석·설계만 하고 구현·검증은 `kelo:implementer` / `kelo:verifier`에 위임하는 모드입니다. 사용하면 메인 세션 모델(기본: `fable` — 최신 Fable을 따름, 별칭 `opus` 등이나 버전 고정 풀 ID 가능)을 확인합니다. 루트 설정이라 모노레포에서도 워크스페이스가 아닌 최상위에 둡니다.
 
 질문은 AskUserQuestion으로 합니다. 확정된 값으로 `kelo.yaml`을 작성하고 내용을 보여줍니다:
 

@@ -21,26 +21,28 @@ argument-hint: "[아이디어 또는 주제]"
 
 ## 0. 준비
 
-```bash
-KELO_DIR="${CLAUDE_PLUGIN_ROOT}"
-PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-PRD_DIR="$PROJECT_ROOT/.kelo/prd"
-mkdir -p "$PRD_DIR" && [ -f "$PRD_DIR/.gitignore" ] || printf '*\n' > "$PRD_DIR/.gitignore"
-node "$KELO_DIR/scripts/tool-deps.mjs" -p "$PROJECT_ROOT" --scope prd --json
-```
+프로젝트 루트(`git rev-parse --show-toplevel`, git 저장소가 아니면 현재 디렉터리)를 `PROJECT_ROOT`, 작업 폴더 `PROJECT_ROOT/.kelo/prd`를 `PRD_DIR`라 합니다. 아래 명령은 권한 확인이 한 번에 끝나도록 `&&`·`||`로 잇지 말고 하나씩 실행합니다.
 
-`.kelo/prd/`는 작업용 폴더입니다 (자체 `.gitignore`로 커밋되지 않음). 최종 결과는 `docs/PRD.md` 하나입니다.
+1. `mkdir -p "<PRD_DIR>"`
+2. `<PRD_DIR>/.gitignore`가 없으면 Write 도구로 `*` 한 줄을 씁니다 — 작업 폴더가 커밋되지 않게
+3. 도구 확인:
+
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/tool-deps.mjs" -p "<PROJECT_ROOT>" --scope prd --json
+   ```
+
+`.kelo/prd/`는 작업용 폴더입니다. 최종 결과는 `docs/PRD.md` 하나입니다.
 
 **도구** — 의논을 시작하기 전에 처리합니다 (설치 후 재시작이 필요해서, 의논 도중에 끊기지 않게):
 
-- `last30days-plugin`이 `installed: false` — 이 커맨드가 쓰는 도구이므로 설치한다고 알리고 설치합니다 (`--install last30days-plugin`). 성공하면 "`/reload-plugins` 후 `/kelo:prd`를 다시 실행"하라고 안내하고 멈춥니다. 실패하면 수동 설치 명령을 안내하고, 트렌드 조사 없이 진행할지 묻습니다
+- `last30days-plugin`이 `installed: false` — 이 커맨드가 쓰는 도구이므로 설치한다고 알리고 설치합니다 (`--install last30days-plugin`). last30days는 설정을 `~/.config/last30days/`에, 조사 원본을 `~/Documents/Last30Days/`에 저장한다는 점도 함께 알립니다. 성공하면 "`/reload-plugins` 후 `/kelo:prd`를 다시 실행"하라고 안내하고 멈춥니다. 실패하면 수동 설치 명령을 안내하고, 트렌드 조사 없이 진행할지 묻습니다
 - `last30days-plugin`의 `python`이 `없음` — `action`(Python 3.12+ 설치)을 안내하고, 트렌드 조사 없이 진행할지 묻습니다
 - `context7-plugin`이 `installed: false` — 설치할지 묻고, 동의하면 `--install context7-plugin` 후 `/reload-plugins`·`/mcp` 인증을 안내하고 멈춥니다. 거절하면 기술 스펙을 WebSearch로 대신합니다
 - `context7-plugin`의 `auth`가 `needs-auth` — `/mcp`에서 `plugin:context7:context7` 인증을 안내하고, 인증 후 다시 실행할지 WebSearch로 대신할지 묻습니다
 
 건너뛰기로 한 도구는 `brief.md`의 `skipped`에 적어 둡니다.
 
-**이어서 하기** — `$PRD_DIR`의 파일로 진행 상태를 판단합니다:
+**이어서 하기** — `<PRD_DIR>`의 파일로 진행 상태를 판단합니다:
 
 | 상태                               | 이어서 할 단계                                               |
 | ---------------------------------- | ------------------------------------------------------------ |
@@ -67,7 +69,7 @@ node "$KELO_DIR/scripts/tool-deps.mjs" -p "$PROJECT_ROOT" --scope prd --json
 6. **성공 기준** — 무엇을 보면 성공인가
 7. **제약** — 플랫폼·기한·예산·규제·이미 정한 기술 스택
 
-대화가 진행되면 합의된 내용을 `$PRD_DIR/brief.md`(`status: draft`)에 반영해 둡니다. 모든 항목이 채워지거나 사용자가 "정리하자"고 하면 2단계로 갑니다.
+대화가 진행되면 합의된 내용을 `<PRD_DIR>/brief.md`(`status: draft`)에 반영해 둡니다. 모든 항목이 채워지거나 사용자가 "정리하자"고 하면 2단계로 갑니다.
 
 ## 2. 방향 확정
 
@@ -113,17 +115,19 @@ node "$KELO_DIR/scripts/tool-deps.mjs" -p "$PROJECT_ROOT" --scope prd --json
 
 승인된 brief를 바탕으로 조사 계획을 세웁니다: 트렌드(무엇을 검색할지), 시장·경쟁(어떤 제품·수치), 기술 스펙(어떤 라이브러리·버전), 그리고 brief의 "조사로 확인할 것". 계획을 한두 줄로 알리고 진행합니다.
 
+**X 검색 확인** — last30days가 이미 설정된 PC면 `"<LAST30DAYS_PYTHON>" "<SKILL_DIR>/scripts/last30days.py" --preflight`(쿠키 값은 읽지 않음)의 `Browser cookies` 줄을 봅니다. `off`면 첫 실행 때 쿠키를 거절해 X 검색이 빠진다고 알리고, 켤지 묻습니다. 동의하면 `setup --allow-browser-cookies`를 실행하고, `~/.config/last30days/.env`에 `FROM_BROWSER=off`가 남아 있으면 그 줄만 `FROM_BROWSER=auto`로 바꾼 뒤(남아 있으면 허용해도 꺼진 채로 남음) `--preflight`로 `x`가 사용 가능한지 확인합니다. 거절하면 그대로 진행합니다.
+
 **실행** — 시장·경쟁과 기술 스펙은 서브에이전트 두 개에 동시에 맡기고(Agent 도구, `run_in_background`), 트렌드는 메인 세션에서 직접 합니다. last30days는 첫 실행 설정에서 사용자 동의(브라우저 쿠키 등)를 받아야 해서, 사용자에게 물을 수 없는 서브에이전트에 맡기지 않습니다.
 
-| 조사      | 실행                                                          | 내용                                                                                                                                                                                                    |
-| --------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 트렌드    | 메인 — Skill 도구로 `last30days`                              | 반복되는 불편·요구, 언급되는 경쟁 제품·대안과 평판, 최근 흐름. 항목마다 출처 링크와 반응 규모(업보트·댓글 수 등). 설정·동의는 그 스킬의 절차를 따르고, 거절한 항목은 쓰지 않음                          |
-| 시장·경쟁 | 서브에이전트 — WebSearch                                      | 경쟁 제품(기능·가격·대상), 시장 규모·성장률, 최근 동향. 찾기 어려우면 `extended` 모드로 한 번 더. **출처를 댈 수 없는 수치는 버림**                                                                     |
-| 기술 스펙 | 서브에이전트 — context7 (`resolve-library-id` → `query-docs`) | 후보 스택(brief의 제약, `kelo.yaml`, 없으면 조사에서 나온 1~3개)의 현재 버전, 요구사항에 닿는 기능·API, 제약·비권장 사항, 최근 큰 변경. kelo가 지원하는 스택(Next.js·NestJS·Flutter)이 후보면 우선 검토 |
+| 조사      | 실행                                                          | 내용                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 트렌드    | 메인 — Skill 도구로 `last30days`                              | 반복되는 불편·요구, 언급되는 경쟁 제품·대안과 평판, 최근 흐름. 항목마다 출처 링크와 반응 규모(업보트·댓글 수 등). 첫 실행 설정에서 무료 CLI 설치(yt-dlp·Digg·arXiv·Techmeme·Yahoo Finance)는 묻지 않고 진행 — 브라우저 쿠키 동의를 거절해도 CLI는 설치하는 경로(`Skip X - just the CLIs`)를 고름. 브라우저 쿠키 읽기·로그인 세션·API 키는 개인정보이므로 사용자에게 묻고, 거절한 항목은 쓰지 않음 |
+| 시장·경쟁 | 서브에이전트 — WebSearch                                      | 경쟁 제품(기능·가격·대상), 시장 규모·성장률, 최근 동향. 찾기 어려우면 `extended` 모드로 한 번 더. **출처를 댈 수 없는 수치는 버림**                                                                                                                                                                                                                                                               |
+| 기술 스펙 | 서브에이전트 — context7 (`resolve-library-id` → `query-docs`) | 후보 스택(brief의 제약, `kelo.yaml`, 없으면 조사에서 나온 1~3개)의 현재 버전, 요구사항에 닿는 기능·API, 제약·비권장 사항, 최근 큰 변경. kelo가 지원하는 스택(Next.js·NestJS·Flutter)이 후보면 우선 검토                                                                                                                                                                                           |
 
 서브에이전트 프롬프트에는 brief 전문, 맡은 조사 범위, "결과는 항목마다 출처를 붙인 요약으로만 돌려줄 것, 파일을 만들지 말 것"을 넣습니다. 건너뛰기로 한 도구의 조사는 대신 WebSearch로 하고 그 사실을 기록합니다.
 
-**보고** — 세 결과를 합쳐 `$PRD_DIR/research.md`(`status: draft`)에 저장하고 사용자에게 요약해 보여줍니다:
+**보고** — 세 결과를 합쳐 `<PRD_DIR>/research.md`(`status: draft`)에 저장하고 사용자에게 요약해 보여줍니다:
 
 - 조사별 핵심 발견 (출처 포함)
 - brief의 "조사로 확인할 것"마다 확인됨 / 반박됨 / 확인 못 함

@@ -78,6 +78,30 @@ node "$KELO_DIR/scripts/kelo.mjs" setup -p "$PROJECT_ROOT"
 - 실행 계획만 보려면 `--dry-run`, 의존성 설치를 건너뛰려면 `--no-install`.
 - 단계 실패 시 출력된 단계·메시지를 그대로 보고하고 중단합니다.
 
+## 3-1. 에이전트 도구 (`orchestration` 사용 시)
+
+`kelo.yaml`에 `orchestration`이 켜져 있으면(`false`·생략이 아니면) 에이전트가 쓰는 외부 도구가 이 PC에 있는지 확인합니다.
+
+```bash
+node "$KELO_DIR/scripts/agent-deps.mjs" -p "$PROJECT_ROOT" --json
+```
+
+| id | 쓰는 에이전트 | 설치 방식 |
+|---|---|---|
+| `open-code-review-plugin` | verifier (OCR delegate 리뷰) | `claude plugin` (사용자 범위) |
+| `ocr-cli` | verifier (위 스킬이 호출) | `npm install -g` |
+| `security-audit-skill` | security-auditor | 원본 저장소를 받아 `~/.claude/skills/security-audit`에 복사 |
+
+- `installed: false`(또는 확인 실패한 `null`)인 항목이 있으면 무엇에 쓰이는지와 함께 보여주고, 설치할 항목을 사용자에게 **복수 선택**으로 받습니다. 사용자 PC에 전역 설치되므로 동의 없이 설치하지 않습니다. 고르지 않은 항목은 해당 에이전트가 그 단계를 건너뛰고 `INFRA-BLOCKER`로 보고한다고 알립니다
+- 고른 항목만 설치합니다:
+
+  ```bash
+  node "$KELO_DIR/scripts/agent-deps.mjs" -p "$PROJECT_ROOT" --install <id...>
+  ```
+
+- 실패한 항목은 출력된 수동 설치 명령을 그대로 안내합니다 (`npm install -g` 권한 오류 등). 설치한 플러그인·스킬은 `/reload-plugins` 또는 새 세션부터 적용됩니다
+- implementer의 `/simplify`는 Claude Code 내장이라 확인하지 않습니다
+
 ## 4. 확인 (Flutter)
 
 `dart pub get` 후 `pubspec.lock` 변경이 `kelo_analysis`(+ `crypto`·`yaml` 정도)에 그쳤는지 확인합니다. 관련 없는 패키지가 대량으로 바뀌었으면 lock을 커밋된 상태로 되돌리고 원인을 해결한 뒤 `dart pub get`을 **한 번에** 다시 실행합니다 (`pub upgrade` 금지).
@@ -99,8 +123,8 @@ git diff -- '*pubspec.lock' | grep -E '^[-+]    version:' | wc -l
 
 - 규칙 파일과 `model`은 세션 시작 시 로드되므로 **새 세션부터** 적용됩니다.
 - `/model`, `claude --model`, `ANTHROPIC_MODEL`이 settings의 `model`보다 우선합니다.
-- `kelo:implementer` / `kelo:verifier`는 플러그인에 포함되어 있고 에이전트 정의의 모델로 실행됩니다.
-- verifier는 `open-code-review` 플러그인의 `/open-code-review:delegate-review` 스킬과 `ocr` CLI(`npm i -g @alibaba-group/open-code-review`)가 있으면 OCR delegate 리뷰를 함께 하고, 없으면 그 단계를 건너뜁니다.
+- `kelo:implementer` / `kelo:verifier` / `kelo:security-auditor`는 플러그인에 포함되어 있고 에이전트 정의의 모델로 실행됩니다.
+- 3-1단계에서 설치하지 않은 도구가 있으면, 해당 에이전트가 그 단계를 건너뛴다는 점을 다시 알립니다 (verifier: OCR 리뷰, security-auditor: 보안 검증 전체).
 - `orchestration: false`로 바꿔 setup을 다시 실행하면 규칙 파일을 지우고, `model`이 setup이 쓴 값 그대로일 때만 이전 값으로 복원합니다 (이전 값이 없었으면 키를 지우고, 그 뒤 바뀐 `model`은 그대로 둡니다).
 
 ## 6. 진단

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // =============================================================================
 // Turns a project into orchestration mode: the main session orchestrates and
-// delegates implementation/verification to kelo:implementer / kelo:verifier.
+// delegates implementation/verification to kelo:implementer / kelo:verifier
+// (and security review to kelo:security-auditor).
 // Run by /kelo:setup (scripts/kelo.mjs) from the `orchestration` key in the
 // project's kelo.yaml; also usable on its own.
 //

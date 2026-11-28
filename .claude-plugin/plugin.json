@@ -19,6 +19,7 @@
   ],
   "agents": [
     "./agents/implementer.md",
-    "./agents/verifier.md"
+    "./agents/verifier.md",
+    "./agents/security-auditor.md"
   ]
 }

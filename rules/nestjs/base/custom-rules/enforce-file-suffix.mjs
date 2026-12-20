@@ -10,10 +10,12 @@
 //   port/       : *.port.ts, port-tokens.ts
 //   service/    : *.service.ts, *.listener.ts
 //   controller/ : *.controller.ts
-//   strategy/   : *.strategy.ts
+//   strategy/   : *.strategy.ts (strategy/<folder>/ 안 파일 포함)
 //   provider/   : *.adapter.ts, *.orm-entity.ts, *.mapper.ts, *.scheduler.ts
 //   dto/        : *.dto.ts (create-*.dto.ts, *.request.dto.ts 포함)
 //   exception/  : *.error.ts
+//
+// 레이어 아래 하위 폴더 깊이와 무관하게 검사한다 (위치는 no-nested-layer-dir이 따로 검사).
 //
 // 제외 대상:
 //   - model/   : 순수 도메인 함수는 suffix 없이 허용되므로 검사 제외
@@ -23,6 +25,7 @@
 //   - index.ts (re-export 배럴)
 // =============================================================================
 
+import { parseModuleLayerPath } from "./module-layer-path.mjs";
 import { rootedPath } from "./project-path.mjs";
 
 const LAYER_ALLOWED = {
@@ -56,9 +59,6 @@ const LAYER_ALLOWED = {
   },
 };
 
-const LAYER_PATTERN =
-  /^\/src\/modules\/[^/]+(?:\/[^/]+)*\/(port|service|controller|strategy|provider|dto|exception)\/[^/]*$/;
-
 /** @type {import('eslint').Rule.RuleModule} */
 export default {
   meta: {
@@ -69,7 +69,7 @@ export default {
     },
     messages: {
       wrongSuffix:
-        'File "{{ basename }}" in {{ layer }}/ must match one of: {{ allowed }}. (conventions.md: Naming)',
+        'File "{{ basename }}" in {{ layer }}/ must match one of: {{ allowed }}.',
     },
     schema: [],
   },
@@ -90,10 +90,10 @@ export default {
         }
 
         // 프로젝트 루트 기준 경로로 판정 (상위 경로의 src/modules 오판 방지)
-        const match = rootedPath(context)?.match(LAYER_PATTERN);
-        if (!match) return;
+        const parsed = parseModuleLayerPath(rootedPath(context));
+        if (!parsed) return;
 
-        const layer = match[1];
+        const { layer } = parsed;
         const rules = LAYER_ALLOWED[layer];
         if (!rules) return;
 

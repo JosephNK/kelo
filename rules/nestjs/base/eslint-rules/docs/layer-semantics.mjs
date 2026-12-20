@@ -114,13 +114,14 @@ export const baseLayerSemantics = {
     contains: [
       "Passport Strategy (extends PassportStrategy) — `*.strategy.ts`",
       "그 외 교체 가능한 도메인 알고리즘 (@Injectable) — `*.strategy.ts`",
+      "사이트·변형별 묶음 — `strategy/<folder>/*.strategy.ts` (하위 폴더 한 단계까지)",
     ],
     forbids: [
       "service/controller/provider 직접 import (DI 컨테이너로 Port 통해 위임)",
       "ORM 엔티티 직접 사용 (→ Port를 통해 추상화)",
     ],
     scope:
-      "controller와 동일하게 NestJS 생태계 자유 사용. 비즈니스 로직은 Port 호출로 위임 (validate() 안에서 service 직접 호출 금지). Passport·JWKS 조회 등 외부 호출이 정당할 수 있어 외부 I/O 금지는 적용하지 않는다.",
+      "하위 폴더는 한 단계까지 허용하고 같은 모듈 strategy끼리는 import 가능 (공통 계약 Abstract는 port/에). controller와 동일하게 NestJS 생태계 자유 사용. 비즈니스 로직은 Port 호출로 위임 (validate() 안에서 service 직접 호출 금지). Passport·JWKS 조회 등 외부 호출이 정당할 수 있어 외부 I/O 금지는 적용하지 않는다.",
     example: [
       "// strategy/jwt.strategy.ts",
       "@Injectable()",

@@ -59,7 +59,7 @@ export const baseCustomRules = defineConfig(
     },
   },
 
-  // Layer flat-only enforcement — 레이어 폴더 직속 파일만 허용 (하위 폴더 금지)
+  // Layer flat-only enforcement — 레이어 폴더 직속 파일만 허용 (strategy/만 하위 폴더 한 단계)
   {
     files: ["src/modules/**/*.ts"],
     ignores: ["**/*.spec.ts", "**/*.test.ts", "**/*.module.ts"],

@@ -66,12 +66,13 @@ export const baseBoundaryRules = [
     },
     scope: "module",
   },
-  // strategy — Inbound 어댑터 변종 (Passport/알고리즘). controller와 동일한 import 정책
+  // strategy — Inbound 어댑터 변종 (Passport/알고리즘). controller 정책 + 같은 모듈 strategy 간 상속·조합 허용
   {
     from: { type: "strategy" },
     allow: {
       to: {
         type: [
+          "strategy",
           "port",
           "dto",
           "model",

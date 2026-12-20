@@ -170,3 +170,49 @@ test("루트 밖 파일은 구조 규칙 대상이 아니다", () => {
     [],
   );
 });
+
+test("no-nested-layer-dir: strategy/만 하위 폴더 한 단계 허용, 그 외·더 깊은 경로는 거절", () => {
+  const nested = (file) => run(noNestedLayerDir, "ok6", `ok6/${file}`).reports;
+  // 허용
+  for (const file of [
+    "src/modules/scrape/strategy/ndmarket/product-popularity.api-scraper.strategy.ts",
+    "src/modules/scrape/strategy/token-login.strategy.ts",
+    "src/modules/crawl/scrape/strategy/auth-schemes/token-login-authenticator.strategy.ts",
+    "src/modules/scrape/service/scrape.service.ts",
+    "src/modules/scrape/strategy/ndmarket/a/b.spec.ts",
+  ])
+    assert.deepEqual(nested(file), [], file);
+  // strategy 두 단계 이상
+  for (const file of [
+    "src/modules/scrape/strategy/ndmarket/api/x.strategy.ts",
+    "src/modules/scrape/strategy/a/b/c/x.strategy.ts",
+    "src/modules/crawl/scrape/strategy/a/b/x.strategy.ts",
+  ])
+    assert.deepEqual(nested(file), ["tooDeep"], file);
+  // 다른 레이어 한 단계·두 단계 이상
+  for (const file of [
+    "src/modules/order/service/sub/x.service.ts",
+    "src/modules/order/service/a/b/x.service.ts",
+    "src/modules/order/dto/request/v1/x.request.dto.ts",
+    "src/modules/commerce/cart/model/a/b/x.entity.ts",
+    "src/modules/order/common/a/b/x.ts",
+  ])
+    assert.deepEqual(nested(file), ["nestedDir"], file);
+});
+
+test("enforce-file-suffix: 레이어 아래 깊이와 무관하게 검사한다", () => {
+  const suffix = (file) => run(enforceFileSuffix, "ok7", `ok7/${file}`).reports;
+  for (const file of [
+    "src/modules/scrape/strategy/ndmarket/ndmarket.api-authenticator.strategy.ts",
+    "src/modules/scrape/strategy/ndmarket/index.ts",
+    "src/modules/order/model/a/b/anything.ts",
+  ])
+    assert.deepEqual(suffix(file), [], file);
+  for (const file of [
+    "src/modules/scrape/strategy/ndmarket/helper.ts",
+    "src/modules/scrape/strategy/a/b/helper.ts",
+    "src/modules/order/service/a/b/helper.ts",
+    "src/modules/commerce/cart/provider/sub/cart.ts",
+  ])
+    assert.deepEqual(suffix(file), ["wrongSuffix"], file);
+});

@@ -30,7 +30,7 @@ export const baseStructureAnnotations = {
               { name: "controller", note: "Driving Adapter (HTTP)" },
               {
                 name: "strategy",
-                note: "Inbound Adapter (Passport 인증 전략 등) 또는 가변 알고리즘 (Strategy 패턴)",
+                note: "Inbound Adapter (Passport 인증 전략 등) 또는 가변 알고리즘 (Strategy 패턴) — <folder>/ 한 단계까지 허용",
               },
               {
                 name: "provider",

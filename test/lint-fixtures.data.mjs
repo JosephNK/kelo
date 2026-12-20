@@ -241,6 +241,36 @@ export const nestjsFixtures = [
     code: "export const x = 1;\n",
     expect: ["local/no-nested-layer-dir"],
   },
+  {
+    name: "레이어 폴더 안 두 단계 하위 폴더 금지",
+    path: `${ORDER}/service/a/b/fx.service.ts`,
+    code: "export const x = 1;\n",
+    expect: ["local/no-nested-layer-dir"],
+  },
+  {
+    name: "strategy/<folder>/ 한 단계 허용 + port import 허용",
+    path: `${ORDER}/strategy/fx-site/fx.api-scraper.strategy.ts`,
+    code: "import type { OrderCommandPort } from '@/modules/order/port/order-command.port';\nexport type X = OrderCommandPort;\n",
+    expect: [],
+  },
+  {
+    name: "strategy/<folder>/ 파일도 strategy 경계 적용 (service 차단)",
+    path: `${ORDER}/strategy/fx-site/fx.strategy.ts`,
+    code: "import { OrderService } from '@/modules/order/service/order.service';\nexport const x = OrderService;\n",
+    expect: [BD],
+  },
+  {
+    name: "strategy/<folder>/ 파일명 suffix 강제",
+    path: `${ORDER}/strategy/fx-site/fx-helper.ts`,
+    code: "export const x = 1;\n",
+    expect: ["local/enforce-file-suffix"],
+  },
+  {
+    name: "strategy 두 단계 하위 폴더 금지",
+    path: `${ORDER}/strategy/fx-site/api/fx.strategy.ts`,
+    code: "export const x = 1;\n",
+    expect: ["local/no-nested-layer-dir"],
+  },
   // ─── 미분류 ────────────────────────────────────────────────────────────
   {
     name: "미분류 파일",

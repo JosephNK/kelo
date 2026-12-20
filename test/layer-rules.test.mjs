@@ -391,3 +391,11 @@ test("assertEslintVersion: 9.30.0 미만이면 에러, 이상이면 통과", () 
     }),
   );
 });
+
+test("NestJS strategy는 같은 모듈 strategy만 import한다 (하위 폴더 간 상속·조합)", () => {
+  assert.ok(nestAllowed("strategy", "module").includes("strategy"));
+  assert.ok(!nestAllowed("strategy", "cross-module").includes("strategy"));
+  // service·provider → strategy 방향은 열지 않는다
+  for (const from of ["service", "provider", "controller"])
+    assert.ok(!nestAllowed(from, "module").includes("strategy"), from);
+});

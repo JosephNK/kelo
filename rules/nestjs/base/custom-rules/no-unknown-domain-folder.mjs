@@ -23,7 +23,7 @@
 //   포함한다.
 //
 // 보완 룰:
-//   - no-nested-layer-dir: 레이어 폴더 *내부*에 하위 폴더 금지
+//   - no-nested-layer-dir: 레이어 폴더 *내부*에 하위 폴더 금지 (strategy/만 한 단계 허용)
 //   - local/no-unknown-files: 어떤 element pattern에도 안 맞는 파일 차단
 //
 // 제외 대상:

@@ -52,7 +52,7 @@
                 ├── port/               # All Port interfaces (inbound + outbound)
                 ├── provider/           # Outbound Adapter (DB, external services)
                 ├── service/            # Inbound-port implementation (business logic)
-                └── strategy/           # Inbound Adapter (Passport 인증 전략 등) 또는 가변 알고리즘 (Strategy 패턴)
+                └── strategy/           # Inbound Adapter (Passport 인증 전략 등) 또는 가변 알고리즘 (Strategy 패턴) — <folder>/ 한 단계까지 허용
 ```
 
 ## 레이어별 경로 매핑

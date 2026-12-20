@@ -4,6 +4,7 @@
 
 const BD = "boundaries/dependencies";
 const IMP = "no-restricted-imports";
+const TIMP = "@typescript-eslint/no-restricted-imports"; // NestJS 외부 I/O 정적 import 금지
 const GLB = "no-restricted-globals";
 const PROP = "no-restricted-properties";
 const SYN = "no-restricted-syntax";
@@ -13,7 +14,7 @@ const UNKNOWN_DEP = "local/no-unknown-dependencies";
 const REQUIRE = "@typescript-eslint/no-require-imports";
 
 export const RELEVANT_RULE =
-  /^(boundaries\/|no-restricted-|local\/no-unknown-(files|dependencies)$|local\/no-restricted-dynamic-import$|local\/(enforce-file-suffix|no-nested-layer-dir|no-nested-feature-dir)$|@typescript-eslint\/no-require-imports$|import\/no-cycle$)/;
+  /^(boundaries\/|no-restricted-|local\/no-unknown-(files|dependencies)$|local\/no-restricted-dynamic-import$|local\/(enforce-file-suffix|no-nested-layer-dir|no-nested-feature-dir)$|@typescript-eslint\/(no-require-imports|no-restricted-imports)$|import\/no-cycle$)/;
 
 const ORDER = "src/modules/order";
 
@@ -140,25 +141,25 @@ export const nestjsFixtures = [
     name: "service: typeorm·axios·node:fs 차단",
     path: `${ORDER}/service/fx.service.ts`,
     code: "import axios from 'axios';\nimport { readFileSync } from 'node:fs';\nimport { Repository } from 'typeorm';\nexport const x = [axios, readFileSync, Repository];\n",
-    expect: [IMP, IMP, IMP],
+    expect: [TIMP, TIMP, IMP],
   },
   {
     name: "model: axios·node:fs·fetch·동적 import 차단",
     path: `${ORDER}/model/fx.entity.ts`,
     code: "import axios from 'axios';\nimport { readFileSync } from 'node:fs';\nexport const x = [axios, readFileSync, fetch];\nexport const load = (): Promise<unknown> => import('ioredis');\n",
-    expect: [IMP, IMP, GLB, DYN],
+    expect: [TIMP, TIMP, GLB, DYN],
   },
   {
     name: "port: I/O 라이브러리 type import 차단",
     path: `${ORDER}/port/fx.port.ts`,
     code: "import type { AxiosResponse } from 'axios';\nexport interface FxPort {\n  get(): Promise<AxiosResponse>;\n}\n",
-    expect: [IMP],
+    expect: [TIMP],
   },
   {
     name: "exception: class-validator·fs/promises 차단",
     path: `${ORDER}/exception/fx.error.ts`,
     code: "import { IsString } from 'class-validator';\nimport { readFile } from 'fs/promises';\nexport const x = [IsString, readFile];\n",
-    expect: [IMP, IMP],
+    expect: [IMP, TIMP],
   },
   {
     name: "module common: typeorm 차단, @nestjs/swagger·class-validator 허용",
@@ -196,7 +197,7 @@ export const nestjsFixtures = [
     name: "module common: axios·pg·fetch 차단",
     path: `${ORDER}/common/fx.ts`,
     code: "import axios from 'axios';\nimport { Pool } from 'pg';\nexport const x = [axios, Pool, fetch];\n",
-    expect: [IMP, IMP, GLB],
+    expect: [TIMP, TIMP, GLB],
   },
   {
     name: "module common: 동적 import 차단",
@@ -208,13 +209,13 @@ export const nestjsFixtures = [
     name: "common-pure(constants): axios·@nestjs/common·fetch·동적 import 차단",
     path: "src/common/constants/fx.ts",
     code: "import { Injectable } from '@nestjs/common';\nimport axios from 'axios';\nexport const x = [Injectable, axios, fetch];\nexport const load = (): Promise<unknown> => import('pg');\n",
-    expect: [IMP, IMP, GLB, DYN],
+    expect: [IMP, TIMP, GLB, DYN],
   },
   {
     name: "controller: typeorm·axios·fetch 차단",
     path: `${ORDER}/controller/fx.controller.ts`,
     code: "import axios from 'axios';\nimport { Repository } from 'typeorm';\nexport const x = [axios, Repository];\nexport const run = (): Promise<Response> => fetch('https://x');\n",
-    expect: [IMP, IMP, GLB],
+    expect: [TIMP, IMP, GLB],
   },
   {
     name: "controller: express·@nestjs/common·class-validator 허용",
@@ -226,7 +227,50 @@ export const nestjsFixtures = [
     name: "dto: typeorm·axios·globalThis.fetch 차단",
     path: `${ORDER}/dto/fx.request.dto.ts`,
     code: "import axios from 'axios';\nimport { Column } from 'typeorm';\nexport const x = [axios, Column, globalThis.fetch];\n",
-    expect: [IMP, IMP, PROP],
+    expect: [TIMP, IMP, PROP],
+  },
+  // ─── 외부 I/O 금지 예외: 시험 파일·controller 타입 import ─────────────────
+  {
+    name: "model 시험 파일: node:fs·node:path·동적 import·fetch 허용",
+    path: `${ORDER}/model/fx.parser.spec.ts`,
+    code: "import { readFileSync } from 'node:fs';\nimport { join } from 'node:path';\nexport const x = [readFileSync, join];\nexport const load = (): Promise<unknown> => import('node:fs/promises');\nexport const run = (): Promise<Response> => fetch('https://x');\n",
+    expect: [],
+  },
+  {
+    name: "model *.test.ts: node:fs 허용",
+    path: `${ORDER}/model/fx.test.ts`,
+    code: "import { readFileSync } from 'node:fs';\nexport const x = readFileSync;\n",
+    expect: [],
+  },
+  {
+    name: "model 시험 파일도 프레임워크 금지는 유지",
+    path: `${ORDER}/model/fx.parser.spec.ts`,
+    code: "import { Injectable } from '@nestjs/common';\nexport const x = Injectable;\n",
+    expect: [IMP],
+  },
+  {
+    name: "model 일반 파일: node:fs·node:net 런타임 import 차단",
+    path: `${ORDER}/model/fx.parser.ts`,
+    code: "import { readFileSync } from 'node:fs';\nimport { isIP } from 'node:net';\nexport const x = [readFileSync, isIP];\n",
+    expect: [TIMP, TIMP],
+  },
+  {
+    name: "controller: node:http import type·인라인 type 허용",
+    path: `${ORDER}/controller/fx.controller.ts`,
+    code: "import type { ServerResponse } from 'node:http';\nimport { type IncomingMessage } from 'node:http';\nexport type X = ServerResponse | IncomingMessage;\n",
+    expect: [],
+  },
+  {
+    name: "controller: node:http 런타임 import 차단 (type과 섞인 import도 런타임)",
+    path: `${ORDER}/controller/fx.controller.ts`,
+    code: "import { STATUS_CODES, type ServerResponse } from 'node:http';\nexport const x = STATUS_CODES;\nexport type X = ServerResponse;\n",
+    expect: [TIMP],
+  },
+  {
+    name: "service: node:http import type 차단 (controller 외 레이어는 타입도 금지)",
+    path: `${ORDER}/service/fx.service.ts`,
+    code: "import type { ServerResponse } from 'node:http';\nexport type X = ServerResponse;\n",
+    expect: [TIMP],
   },
   // ─── 구조 커스텀 규칙 (프로젝트 루트 기준 판정) ─────────────────────────
   {

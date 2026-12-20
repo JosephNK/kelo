@@ -109,7 +109,7 @@ export class CreateOrderService implements CreateOrderPort {
 **Forbids**
 
 - Entity 직접 return (→ Response DTO로 매핑; local/no-entity-return)
-- typeorm·외부 I/O(infraBannedPackages, 동적 `import()` 포함)·전역 `fetch` (→ Port를 통해 service·provider로)
+- typeorm·외부 I/O(infraBannedPackages, 동적 `import()` 포함 — `import type`은 허용)·전역 `fetch` (→ Port를 통해 service·provider로)
 - catch 블록의 예외 미매핑 (local/require-map-domain-exception)
 
 **Scope** — service는 Inbound Port를 통해서만 호출 (DI 컨테이너가 Port ↔ Service 바인딩). NestJS 생태계(Guard/Pipe/Interceptor) 자유 사용.
@@ -390,7 +390,7 @@ service는 `@nestjs/*` 중 Injectable·Inject·OnEvent만 예외이고, TypeORM 
 ## Infra 금지 패키지 (provider·strategy 외 레이어 차단)
 
 provider·strategy를 뺀 레이어(model/port/exception/service/dto/controller, 모듈 common, `src/common/constants`)에서 import 금지되는 외부 I/O 패키지·Node 내장 I/O 모듈 — 외부 I/O는 Port 뒤 provider/에서만.
-패키지 이름은 하위 경로(`axios/*`)까지, 동적 `import()`도 함께 막고, 프로젝트 SDK는 `kelo.lint.json`의 `infraBannedPackages`로 추가한다.
+패키지 이름은 하위 경로(`axios/*`)까지, 동적 `import()`도 함께 막고(시험 파일 `*.spec.ts`·`*.test.ts` 제외, controller는 타입 전용 import 허용), 프로젝트 SDK는 `kelo.lint.json`의 `infraBannedPackages`로 추가한다.
 
 - `axios`
 - `got`

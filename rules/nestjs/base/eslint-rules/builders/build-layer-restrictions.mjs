@@ -8,6 +8,8 @@ const IO_MESSAGE =
   "External I/O belongs behind a Port — implement it in provider/ and inject the Port.";
 const IO_GLOBALS = ["fetch", "XMLHttpRequest", "WebSocket", "EventSource"];
 const TYPEORM = ["typeorm", "typeorm/*"];
+/** 시험 코드는 fixture 읽기·임시 파일이 일반적이라 외부 I/O 금지에서 뺀다 (프레임워크 금지는 유지). */
+const TEST_FILES = ["**/*.spec.ts", "**/*.test.ts"];
 
 /** common-pure element 패턴(`src/common/constants/**`)에서 lint files glob을 파생 — 경로를 한 곳에서 관리. */
 const COMMON_PURE_FILES = baseBoundaryElements
@@ -62,18 +64,42 @@ export function buildLayerRestrictions(
   const serviceBannedPackages = frameworkBannedPackages.filter(
     (pkg) => !pkg.startsWith("@nestjs/"),
   );
-  // 패키지 이름은 루트에 고정 — `http`가 `@/common/http/x` 같은 경로 조각에 걸리지 않게
-  const infraGroup = (layer) =>
-    infraBannedPackages.length > 0
-      ? [
-          {
-            group: anchorPackagePatterns(infraBannedPackages),
-            message: `${layer} must not import I/O libraries or Node I/O modules. ${IO_MESSAGE}`,
-          },
-        ]
-      : [];
   const frameworkMessage = (layer) =>
     `${layer} must not import frameworks or external libraries.`;
+  /**
+   * 레이어의 외부 I/O 금지 블록 — 정적 import(infraBannedPackages)·동적 import·fetch.
+   * 레이어 블록의 `no-restricted-imports`(프레임워크 금지)와 규칙 키를 나눠 시험 파일만 따로 뺀다.
+   * `allowTypeImports`: 타입 전용 import 허용 (controller — HTTP 어댑터라 node:http 등 타입은 정당).
+   */
+  const ioBlock = (
+    files,
+    layer,
+    dynamicGroups,
+    { allowTypeImports = false } = {},
+  ) => ({
+    files,
+    ignores: TEST_FILES,
+    rules: {
+      ...(infraBannedPackages.length > 0
+        ? {
+            "@typescript-eslint/no-restricted-imports": [
+              "error",
+              {
+                patterns: [
+                  {
+                    // 패키지 이름은 루트에 고정 — `http`가 `@/common/http/x` 같은 경로 조각에 걸리지 않게
+                    group: anchorPackagePatterns(infraBannedPackages),
+                    message: `${layer} must not import I/O libraries or Node I/O modules. ${IO_MESSAGE}`,
+                    ...(allowTypeImports ? { allowTypeImports: true } : {}),
+                  },
+                ],
+              },
+            ],
+          }
+        : {}),
+      ...ioRules(layer, dynamicGroups),
+    },
+  });
 
   return defineConfig(
     // ─── model/ : 순수 TS 유지 ──────────────────────────────────────────
@@ -90,17 +116,9 @@ export function buildLayerRestrictions(
                 group: frameworkBannedPackages,
                 message: frameworkMessage("model/"),
               },
-              ...infraGroup("model/"),
             ],
           },
         ],
-        ...ioRules("model/", [
-          {
-            packages: frameworkBannedPackages,
-            message: frameworkMessage("model/"),
-          },
-          { packages: infraBannedPackages, message: IO_MESSAGE },
-        ]),
       },
     },
 
@@ -152,19 +170,10 @@ export function buildLayerRestrictions(
                     },
                   ]
                 : []),
-              ...infraGroup("service/"),
             ],
           },
         ],
         // 동적 import는 @nestjs/*를 제외한 금지 목록만 (Injectable 등 이름 단위 예외를 표현할 수 없음)
-        ...ioRules("service/", [
-          {
-            packages: serviceBannedPackages,
-            message:
-              "Keep frameworks and I/O libraries behind a Port (provider/controller).",
-          },
-          { packages: infraBannedPackages, message: IO_MESSAGE },
-        ]),
       },
     },
 
@@ -183,7 +192,6 @@ export function buildLayerRestrictions(
                 message:
                   "port/ must not import frameworks — use domain types instead.",
               },
-              ...infraGroup("port/"),
             ],
           },
         ],
@@ -197,14 +205,6 @@ export function buildLayerRestrictions(
               "port/ must not reference Express global namespace types (e.g., Express.Multer.File). Convert to a domain type (ImageInput, FileBlob, etc.).",
           },
         ],
-        ...ioRules("port/", [
-          {
-            packages: frameworkBannedPackages,
-            message:
-              "port/ must not import frameworks — use domain types instead.",
-          },
-          { packages: infraBannedPackages, message: IO_MESSAGE },
-        ]),
       },
     },
 
@@ -222,17 +222,9 @@ export function buildLayerRestrictions(
                 group: frameworkBannedPackages,
                 message: "exception/ must not import frameworks.",
               },
-              ...infraGroup("exception/"),
             ],
           },
         ],
-        ...ioRules("exception/", [
-          {
-            packages: frameworkBannedPackages,
-            message: "exception/ must not import frameworks.",
-          },
-          { packages: infraBannedPackages, message: IO_MESSAGE },
-        ]),
       },
     },
 
@@ -250,17 +242,9 @@ export function buildLayerRestrictions(
                 group: frameworkBannedPackages,
                 message: frameworkMessage("common/constants/"),
               },
-              ...infraGroup("common/constants/"),
             ],
           },
         ],
-        ...ioRules("common/constants/", [
-          {
-            packages: frameworkBannedPackages,
-            message: frameworkMessage("common/constants/"),
-          },
-          { packages: infraBannedPackages, message: IO_MESSAGE },
-        ]),
       },
     },
 
@@ -280,16 +264,9 @@ export function buildLayerRestrictions(
                 message:
                   "dto/ must not import typeorm — ORM entities belong in provider/.",
               },
-              ...infraGroup("dto/"),
             ],
           },
         ],
-        ...ioRules("dto/", [
-          {
-            packages: [...TYPEORM, ...infraBannedPackages],
-            message: IO_MESSAGE,
-          },
-        ]),
       },
     },
 
@@ -310,17 +287,9 @@ export function buildLayerRestrictions(
                 message:
                   "module common/ must not import typeorm or express — DB access belongs in provider/, HTTP in controller/ (common/ must not become a service bypass).",
               },
-              ...infraGroup("module common/"),
             ],
           },
         ],
-        ...ioRules("module common/", [
-          {
-            packages: [...TYPEORM, "express", "express/*"],
-            message: "DB access belongs in provider/, HTTP in controller/.",
-          },
-          { packages: infraBannedPackages, message: IO_MESSAGE },
-        ]),
       },
     },
 
@@ -340,16 +309,9 @@ export function buildLayerRestrictions(
                 message:
                   "controller/ must not import typeorm — DB access belongs in provider/ behind a Port.",
               },
-              ...infraGroup("controller/"),
             ],
           },
         ],
-        ...ioRules("controller/", [
-          {
-            packages: [...TYPEORM, ...infraBannedPackages],
-            message: IO_MESSAGE,
-          },
-        ]),
       },
     },
 
@@ -383,5 +345,69 @@ export function buildLayerRestrictions(
         ],
       },
     },
+
+    // ─── 외부 I/O 금지 (provider·strategy 제외 레이어) ─────────────────────
+    // 정적 import(infraBannedPackages)·동적 import·fetch. 시험 파일(*.spec.ts·*.test.ts)은 제외,
+    // controller는 타입 전용 import 허용 (그 외 레이어는 I/O 라이브러리 타입도 계약을 오염시켜 금지)
+    ioBlock(["src/modules/**/model/**/*.ts"], "model/", [
+      {
+        packages: frameworkBannedPackages,
+        message: frameworkMessage("model/"),
+      },
+      { packages: infraBannedPackages, message: IO_MESSAGE },
+    ]),
+    ioBlock(["src/modules/**/service/**/*.ts"], "service/", [
+      {
+        packages: serviceBannedPackages,
+        message:
+          "Keep frameworks and I/O libraries behind a Port (provider/controller).",
+      },
+      { packages: infraBannedPackages, message: IO_MESSAGE },
+    ]),
+    ioBlock(["src/modules/**/port/**/*.ts"], "port/", [
+      {
+        packages: frameworkBannedPackages,
+        message: "port/ must not import frameworks — use domain types instead.",
+      },
+      { packages: infraBannedPackages, message: IO_MESSAGE },
+    ]),
+    ioBlock(["src/modules/**/exception/**/*.ts"], "exception/", [
+      {
+        packages: frameworkBannedPackages,
+        message: "exception/ must not import frameworks.",
+      },
+      { packages: infraBannedPackages, message: IO_MESSAGE },
+    ]),
+    ioBlock(COMMON_PURE_FILES, "common/constants/", [
+      {
+        packages: frameworkBannedPackages,
+        message: frameworkMessage("common/constants/"),
+      },
+      { packages: infraBannedPackages, message: IO_MESSAGE },
+    ]),
+    ioBlock(["src/modules/**/dto/**/*.ts"], "dto/", [
+      {
+        packages: [...TYPEORM, ...infraBannedPackages],
+        message: IO_MESSAGE,
+      },
+    ]),
+    ioBlock(["src/modules/**/common/**/*.ts"], "module common/", [
+      {
+        packages: [...TYPEORM, "express", "express/*"],
+        message: "DB access belongs in provider/, HTTP in controller/.",
+      },
+      { packages: infraBannedPackages, message: IO_MESSAGE },
+    ]),
+    ioBlock(
+      ["src/modules/**/controller/**/*.ts"],
+      "controller/",
+      [
+        {
+          packages: [...TYPEORM, ...infraBannedPackages],
+          message: IO_MESSAGE,
+        },
+      ],
+      { allowTypeImports: true },
+    ),
   );
 }

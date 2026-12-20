@@ -83,11 +83,25 @@ const layerBlocks = buildLayerRestrictions(
   ["@google-cloud/*"],
   basePathAliasPattern,
 );
+/** glob 레이어의 정적 import 금지 패턴 — 프레임워크(core 규칙)·외부 I/O(@typescript-eslint 규칙) 블록을 합친다. */
+const IMPORT_RULES = [
+  "no-restricted-imports",
+  "@typescript-eslint/no-restricted-imports",
+];
 const patternsFor = (glob) => {
-  const block = layerBlocks.find((b) => b.files?.includes(glob));
-  assert.ok(block, `${glob} 블록이 없다`);
-  return block.rules["no-restricted-imports"][1].patterns;
+  const blocks = layerBlocks.filter((b) => b.files?.includes(glob));
+  assert.ok(blocks.length > 0, `${glob} 블록이 없다`);
+  return blocks.flatMap((b) =>
+    IMPORT_RULES.flatMap((rule) => b.rules[rule]?.[1].patterns ?? []),
+  );
 };
+/** glob 레이어의 외부 I/O 금지 블록 (infra 정적 import 규칙을 가진 블록). */
+const ioBlockFor = (glob) =>
+  layerBlocks.find(
+    (b) =>
+      b.files?.includes(glob) &&
+      b.rules["@typescript-eslint/no-restricted-imports"],
+  );
 const bannedGroups = (patterns) =>
   patterns.filter((p) => p !== basePathAliasPattern).flatMap((p) => p.group);
 
@@ -158,7 +172,7 @@ test("common-pure lint 범위는 boundary element 패턴에서 파생된다", ()
 test("레이어 간 import 금지는 boundaries 담당 — 경로 기반 레이어 group을 두지 않는다", () => {
   for (const block of layerBlocks) {
     const groups = bannedGroups(
-      block.rules["no-restricted-imports"][1].patterns,
+      IMPORT_RULES.flatMap((rule) => block.rules[rule]?.[1].patterns ?? []),
     );
     assert.ok(
       !groups.some((g) => /^\*\*\/\w+\/\*\*$/.test(g)),
@@ -398,4 +412,51 @@ test("NestJS strategy는 같은 모듈 strategy만 import한다 (하위 폴더 �
   // service·provider → strategy 방향은 열지 않는다
   for (const from of ["service", "provider", "controller"])
     assert.ok(!nestAllowed(from, "module").includes("strategy"), from);
+});
+
+const IO_LAYER_GLOBS = [
+  "src/modules/**/model/**/*.ts",
+  "src/modules/**/service/**/*.ts",
+  "src/modules/**/port/**/*.ts",
+  "src/modules/**/exception/**/*.ts",
+  "src/modules/**/dto/**/*.ts",
+  "src/modules/**/common/**/*.ts",
+  "src/modules/**/controller/**/*.ts",
+  "src/common/constants/**/*.ts",
+];
+
+test("NestJS 외부 I/O 금지(정적·동적 import·fetch)는 *.spec.ts·*.test.ts를 제외한다", () => {
+  for (const glob of IO_LAYER_GLOBS) {
+    const block = ioBlockFor(glob);
+    assert.ok(block, `${glob} I/O 블록이 없다`);
+    assert.deepEqual(block.ignores, ["**/*.spec.ts", "**/*.test.ts"], glob);
+    for (const rule of [
+      "no-restricted-globals",
+      "no-restricted-properties",
+      "local/no-restricted-dynamic-import",
+    ])
+      assert.ok(block.rules[rule], `${glob}: ${rule}가 I/O 블록에 없다`);
+    // 같은 규칙이 시험 파일을 빼지 않는 레이어 블록에 남아 있으면 제외가 무의미하다
+    for (const other of layerBlocks.filter(
+      (b) => b !== block && b.files?.includes(glob),
+    ))
+      assert.ok(
+        !other.rules["local/no-restricted-dynamic-import"] &&
+          !other.rules["no-restricted-globals"],
+        `${glob}: I/O 규칙이 다른 블록에도 있다`,
+      );
+  }
+});
+
+test("NestJS 타입 전용 I/O import는 controller만 허용한다 (계약 레이어는 타입도 금지)", () => {
+  for (const glob of IO_LAYER_GLOBS) {
+    const [pattern] =
+      ioBlockFor(glob).rules["@typescript-eslint/no-restricted-imports"][1]
+        .patterns;
+    assert.equal(
+      pattern.allowTypeImports === true,
+      glob === "src/modules/**/controller/**/*.ts",
+      glob,
+    );
+  }
 });

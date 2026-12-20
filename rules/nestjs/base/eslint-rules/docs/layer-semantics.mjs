@@ -87,7 +87,7 @@ export const baseLayerSemantics = {
     contains: ["NestJS Controller 클래스 (@Controller) — `*.controller.ts`"],
     forbids: [
       "Entity 직접 return (→ Response DTO로 매핑; local/no-entity-return)",
-      "typeorm·외부 I/O(infraBannedPackages, 동적 `import()` 포함)·전역 `fetch` (→ Port를 통해 service·provider로)",
+      "typeorm·외부 I/O(infraBannedPackages, 동적 `import()` 포함 — `import type`은 허용)·전역 `fetch` (→ Port를 통해 service·provider로)",
       "catch 블록의 예외 미매핑 (local/require-map-domain-exception)",
     ],
     scope:

@@ -37,6 +37,7 @@ node "$KELO_DIR/scripts/kelo.mjs" detect -p "$PROJECT_ROOT"
 - `workspaces` — `workspaces` 후보 목록을 보여주고 포함할 워크스페이스와 framework를 확정받은 뒤, 워크스페이스마다 위와 같이 스택·이름·AGENTS 여부(·entryDir)를 받습니다.
 - `packageManager`는 감지값을 보여주고 다르면 고칩니다.
 - 오케스트레이션 모드 사용 여부(기본: 아니오 — 키 생략)를 묻습니다. 메인 세션이 분석·설계만 하고 구현·검증은 `kelo:implementer` / `kelo:verifier`에 위임하는 모드입니다. 사용하면 메인 세션 모델(기본: `fable` — 최신 Fable을 따름, 별칭 `opus` 등이나 버전 고정 풀 ID 가능)을 확인합니다. 루트 설정이라 모노레포에서도 워크스페이스가 아닌 최상위에 둡니다.
+- graphify 사용 여부(기본: 아니오 — 키 생략)를 묻습니다. `git push` 때 코드·문서가 바뀌었으면 로컬 지식 그래프(`graphify-out/`)를 갱신하는 pre-push hook을 추가합니다. 이것도 루트 설정입니다.
 
 질문은 AskUserQuestion으로 합니다. 확정된 값으로 `kelo.yaml`을 작성하고 내용을 보여줍니다:
 
@@ -49,10 +50,12 @@ agents: true
 packageManager: pnpm     # 생략하면 매번 감지
 # entryDir: app          # flutter만
 # orchestration: true    # 오케스트레이션 모드 (기본 모델) | { model: opus } | false = 해제
+# graphify: true         # push 시 지식 그래프 갱신 | false = 해제
 
 # 모노레포 — 루트 kelo.yaml
 packageManager: pnpm
 # orchestration: { model: opus }   # 루트에만 (워크스페이스 항목에는 둘 수 없음)
+# graphify: true                   # 루트에만
 workspaces:
   - path: apps/web
     framework: nextjs
@@ -116,7 +119,8 @@ git diff -- '*pubspec.lock' | grep -E '^[-+]    version:' | wc -l
 
 `kelo.mjs` 출력의 단계별 결과를 요약합니다. 생성물 소유 구분:
 
-- **kelo 관리 (매번 재생성)**: `AGENTS.md`(+ `@AGENTS.md`를 import하는 `CLAUDE.md`), `docs/{ARCHITECTURE,CONVENTIONS}.md`, `eslint.config.mjs`, `stylelint.config.mjs`, `prettier.config.mjs`, `.husky/*`, `commitlint.config.mjs`, `analysis_options.yaml`, `.kelo/plugins/**`, `.claude/rules/kelo-orchestration.md`(`orchestration` 사용 시)
+- **kelo 관리 (매번 재생성)**: `AGENTS.md`(+ `@AGENTS.md`를 import하는 `CLAUDE.md`), `docs/{ARCHITECTURE,CONVENTIONS}.md`, `eslint.config.mjs`, `stylelint.config.mjs`, `prettier.config.mjs`, `.husky/*`, `commitlint.config.mjs`, `analysis_options.yaml`, `.kelo/plugins/**`, `.claude/rules/kelo-orchestration.md`(`orchestration` 사용 시), `.claude/rules/kelo-graphify.md`(`graphify` 사용 시)
+- **`.husky/pre-push`·`.gitignore`·`.graphifyignore`**: `graphify` 사용 시 kelo 블록·항목만 추가하고 나머지 내용은 보존합니다.
 - **`.claude/settings.json`**: `orchestration` 사용 시 `model` 키만 관리하고 나머지 키·순서는 보존합니다.
 - **프로젝트 소유 (없을 때만 생성)**: `kelo.yaml`, `kelo.lint.json`, `eslint.project.config.mjs`, `AGENTS.PROJECT.md`, `docs/CONVENTIONS.PROJECT.md`
 - 모노레포 루트의 `.husky/`·`commitlint.config.mjs`는 **없을 때만** 생성합니다.
@@ -128,6 +132,13 @@ git diff -- '*pubspec.lock' | grep -E '^[-+]    version:' | wc -l
 - `kelo:implementer` / `kelo:verifier` / `kelo:security-auditor`는 플러그인에 포함되어 있고 에이전트 정의의 모델로 실행됩니다.
 - 3-1단계에서 설치하지 않은 도구가 있으면, 그 도구를 쓰는 단계가 건너뛰어진다는 점을 다시 알립니다.
 - `orchestration: false`로 바꿔 setup을 다시 실행하면 규칙 파일을 지우고, `model`이 setup이 쓴 값 그대로일 때만 이전 값으로 복원합니다 (이전 값이 없었으면 키를 지우고, 그 뒤 바뀐 `model`은 그대로 둡니다).
+
+`graphify` 단계가 실행됐다면(`true`) 함께 안내합니다:
+
+- `command -v graphify`로 확인해 없으면 설치 명령(`uv tool install graphifyy && graphify install`)을 안내합니다. 동의 없이 설치하지 않습니다. 없어도 push는 됩니다.
+- 코드 구조·문서 제목은 다음 push부터 자동 갱신됩니다. 문서 의미 분석 안내는 저장소 루트에서 `/graphify`를 한 번 실행한 뒤부터 켜지며, 첫 실행은 문서 전체가 대상이라 사용량이 큽니다.
+- 규칙 파일은 **새 세션부터** 적용됩니다.
+- `graphify: false`로 바꿔 setup을 다시 실행하면 hook 블록과 규칙 파일을 지웁니다 (ignore 항목과 그래프는 남김).
 
 ## 6. 진단
 

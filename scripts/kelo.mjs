@@ -36,10 +36,20 @@ const PACKAGE_MANAGERS = ["npm", "yarn", "pnpm", "bun"];
 const DOCS = ["docs/ARCHITECTURE.md", "docs/CONVENTIONS.md"];
 
 const PROJECT_KEYS = ["framework", "name", "stacks", "agents", "entryDir"];
-// orchestration은 루트 설정이다 (.claude/는 세션을 시작하는 디렉터리 기준) — 워크스페이스 항목에는 없다
-const SINGLE_KEYS = [...PROJECT_KEYS, "packageManager", "orchestration"];
+// orchestration·graphify는 루트 설정이다 (.claude/·git hook은 루트 기준) — 워크스페이스 항목에는 없다
+const SINGLE_KEYS = [
+  ...PROJECT_KEYS,
+  "packageManager",
+  "orchestration",
+  "graphify",
+];
 const WORKSPACE_KEYS = ["path", ...PROJECT_KEYS];
-const ROOT_WS_KEYS = ["packageManager", "orchestration", "workspaces"];
+const ROOT_WS_KEYS = [
+  "packageManager",
+  "orchestration",
+  "graphify",
+  "workspaces",
+];
 
 const HELP = `Usage:
   kelo.mjs detect   [-p <dir>]
@@ -155,6 +165,15 @@ function normalizeOrchestration(where, value) {
   return ["--model", model];
 }
 
+// kelo.yaml graphify → gen-graphify.mjs 인자 (없으면 null = 아무것도 안 함)
+function normalizeGraphify(where, value) {
+  if (value === undefined) return null;
+  if (typeof value !== "boolean") {
+    throw new KeloError(`${where}: graphify는 true/false여야 합니다`);
+  }
+  return value ? [] : ["--remove"];
+}
+
 function loadConfig(root) {
   const file = path.join(root, CONFIG_FILE);
   if (!fs.existsSync(file)) {
@@ -192,6 +211,7 @@ function loadConfig(root) {
       root,
       packageManager: raw.packageManager,
       orchestration: normalizeOrchestration(file, raw.orchestration),
+      graphify: normalizeGraphify(file, raw.graphify),
       workspaces,
     };
   }
@@ -202,6 +222,7 @@ function loadConfig(root) {
     root,
     packageManager: raw.packageManager,
     orchestration: normalizeOrchestration(file, raw.orchestration),
+    graphify: normalizeGraphify(file, raw.graphify),
     workspaces: [{ ...normalizeProject(file, raw, root), path: "." }],
   };
 }
@@ -626,17 +647,23 @@ function setup(root, { dryRun, moveApp, noInstall, analysisPath }) {
   } else {
     setupWorkspaces(runner, config);
   }
-  applyOrchestration(runner, config);
+  applyRootGenerator(
+    runner,
+    config,
+    "gen-orchestration.mjs",
+    config.orchestration,
+  );
+  applyRootGenerator(runner, config, "gen-graphify.mjs", config.graphify);
 }
 
 // 프레임워크와 무관한 루트 설정이라 pipeline 단계가 아니다 — 모든 단계 뒤 루트에서 한 번
-function applyOrchestration(runner, config) {
-  if (!config.orchestration) return;
-  const args = ["-p", ".", ...config.orchestration];
-  runner.log("root", `gen-orchestration.mjs ${args.join(" ")}`);
+function applyRootGenerator(runner, config, script, extraArgs) {
+  if (!extraArgs) return;
+  const args = ["-p", ".", ...extraArgs];
+  runner.log("root", `${script} ${args.join(" ")}`);
   runner.spawn(
     process.execPath,
-    [path.join(PLUGIN_ROOT, "scripts", "gen-orchestration.mjs"), ...args],
+    [path.join(PLUGIN_ROOT, "scripts", script), ...args],
     config.root,
   );
 }

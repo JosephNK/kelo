@@ -84,10 +84,12 @@ agents: true             # AGENTS.md + CLAUDE.md 생성 (기본 true)
 packageManager: pnpm     # 생략하면 매번 감지
 # entryDir: app          # flutter만 (기본 app)
 # orchestration: true    # 오케스트레이션 모드 (아래 참고, 기본: 생략 = 사용 안 함)
+# graphify: true         # push 시 지식 그래프 갱신 (아래 참고, 기본: 생략 = 사용 안 함)
 
 # 모노레포 — 루트 kelo.yaml
 packageManager: pnpm
 # orchestration: { model: opus }   # 루트에만 둘 수 있음
+# graphify: true                   # 루트에만 둘 수 있음
 workspaces:
   - path: apps/web
     framework: nextjs
@@ -112,6 +114,16 @@ workspaces:
 | `false`            | 해제 — 규칙 파일 삭제, setup이 쓴 `model`이면 이전 값으로 복원 |
 
 새 세션부터 적용되며, `/model`·`claude --model`·`ANTHROPIC_MODEL`이 settings의 `model`보다 우선합니다.
+
+### 지식 그래프 자동 갱신 (`graphify`)
+
+`graphify: true`면 `git push` 때 코드·문서가 바뀐 경우에만 [graphify](https://github.com/Graphify-Labs/graphify) 그래프(`graphify-out/`)를 갱신합니다. setup이 루트에서 `scripts/gen-graphify.mjs`를 실행해 다음을 적용합니다.
+
+- `.husky/pre-push` — 표시된 블록만 추가하고 기존 내용은 보존합니다. LLM 없이 `graphify update .`를 실행하며, graphify가 없거나 실패해도 push를 막지 않습니다.
+- `.claude/rules/kelo-graphify.md` — 문서 변경이 누적 100줄 이상이면 hook이 `/graphify --update 필요`를 출력하고, push한 Claude 세션이 이어서 실행합니다(세션 사용량 소모). 처음 한 번 `/graphify`로 분석한 PC에서만 동작합니다.
+- `.gitignore`에 `graphify-out/`, `.graphifyignore`에 이미지 확장자 — 없을 때만 추가합니다. 그래프는 공유하지 않고 각자 만듭니다.
+
+graphify는 직접 설치합니다: `uv tool install graphifyy && graphify install`. `graphify: false`로 다시 setup하면 hook 블록과 규칙 파일을 지우고, ignore 항목과 그래프는 남깁니다.
 
 setup 후 `node scripts/kelo.mjs doctor -p <프로젝트>`로 워크스페이스별 lint 요약(오류·경고·경계 위반 수, 상위 규칙, 미분류 파일을 폴더별로 묶고 옮길 위치 제안)을 봅니다. `--json`으로 기계 출력. 제안은 `rules/<framework>/doctor.yaml`의 힌트이며 파일을 옮기지는 않습니다.
 
@@ -192,6 +204,9 @@ node scripts/kelo.mjs setup    -p <dir> [--dry-run] [--no-install] [--move-app]
 # Orchestration mode (.claude/rules/kelo-orchestration.md + settings.json model)
 ./scripts/gen-orchestration.mjs -p /path/to/project [--model <id> | --no-model]
 ./scripts/gen-orchestration.mjs -p /path/to/project --remove
+
+# graphify (pre-push 그래프 갱신 + .claude/rules/kelo-graphify.md + ignore 항목)
+./scripts/gen-graphify.mjs -p /path/to/project [--remove]
 
 # TypeScript (Next.js / NestJS)
 ./scripts/typescript/gen-eslint.mjs <framework> -p /path/to/project

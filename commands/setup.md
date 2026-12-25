@@ -23,7 +23,16 @@ PROJECT_ROOT="$(cd "${PROJECT_PATH:-.}" && pwd)"   # PROJECT_PATH = 인자 (없�
 
 ## 2. `kelo.yaml` 확인
 
-`$PROJECT_ROOT/kelo.yaml`이 **있으면** 3단계로 갑니다.
+`$PROJECT_ROOT/kelo.yaml`이 **있으면** 그대로 쓰고 3단계로 갑니다. 단, 최상위에 `graphify` 키가 없으면 그 전에 한 번만 묻습니다:
+
+```bash
+grep -qE '^graphify[[:space:]]*:' "$PROJECT_ROOT/kelo.yaml" || echo "graphify 키 없음"
+```
+
+- AskUserQuestion으로 graphify 사용 여부를 묻습니다 (설명은 아래 신규 작성 항목과 같음).
+- 답을 최상위에 `graphify: true` 또는 `graphify: false`로 추가합니다. 아니오도 `false`로 기록해 다음 setup에서 다시 묻지 않습니다. 모노레포는 `workspaces` 항목 안이 아니라 `workspaces:` 앞에 넣습니다. 기존 내용과 주석은 바꾸지 않습니다.
+- 추가 후 아래 `validate`로 확인합니다. 질문할 수 없는 환경(비대화형)이거나 답을 받지 못하면 파일을 고치지 않고 진행합니다.
+- 다른 키는 없어도 묻지 않습니다.
 
 **없으면** 감지 결과를 받아 사용자에게 확인한 뒤 작성합니다:
 
@@ -37,7 +46,7 @@ node "$KELO_DIR/scripts/kelo.mjs" detect -p "$PROJECT_ROOT"
 - `workspaces` — `workspaces` 후보 목록을 보여주고 포함할 워크스페이스와 framework를 확정받은 뒤, 워크스페이스마다 위와 같이 스택·이름·AGENTS 여부(·entryDir)를 받습니다.
 - `packageManager`는 감지값을 보여주고 다르면 고칩니다.
 - 오케스트레이션 모드 사용 여부(기본: 아니오 — 키 생략)를 묻습니다. 메인 세션이 분석·설계만 하고 구현·검증은 `kelo:implementer` / `kelo:verifier`에 위임하는 모드입니다. 사용하면 메인 세션 모델(기본: `fable` — 최신 Fable을 따름, 별칭 `opus` 등이나 버전 고정 풀 ID 가능)을 확인합니다. 루트 설정이라 모노레포에서도 워크스페이스가 아닌 최상위에 둡니다.
-- graphify 사용 여부(기본: 아니오 — 키 생략)를 묻습니다. `git push` 때 코드·문서가 바뀌었으면 로컬 지식 그래프(`graphify-out/`)를 갱신하는 pre-push hook을 추가합니다. 이것도 루트 설정입니다.
+- graphify 사용 여부(기본: 아니오)를 묻고 `graphify: true` 또는 `false`로 기록합니다. `git push` 때 코드·문서가 바뀌었으면 로컬 지식 그래프(`graphify-out/`)를 갱신하는 pre-push hook과, Claude가 파일 검색 전에 그래프를 먼저 조회하게 하는 규칙을 추가합니다. 이것도 루트 설정입니다.
 
 질문은 AskUserQuestion으로 합니다. 확정된 값으로 `kelo.yaml`을 작성하고 내용을 보여줍니다:
 

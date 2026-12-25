@@ -72,7 +72,7 @@ Add to your project's `.claude/settings.json` so teammates get the plugin automa
 모든 프레임워크·단일 프로젝트·모노레포를 하나의 커맨드로 셋업하고 동기화합니다. 설정은 프로젝트 루트의 `kelo.yaml` 한 파일입니다.
 
 - `kelo.yaml`이 없으면 framework·워크스페이스·패키지 매니저를 감지해 보여주고, 스택 등을 물어 작성합니다.
-- `kelo.yaml`이 있으면 프롬프트 없이 그대로 적용합니다 (재실행 = sync).
+- `kelo.yaml`이 있으면 프롬프트 없이 그대로 적용합니다 (재실행 = sync). 단, `graphify` 키가 없으면 사용 여부를 한 번 묻고 `true`/`false`로 기록합니다.
 - 실제 작업은 `scripts/kelo.mjs`가 `rules/<framework>/pipeline.yaml`의 단계를 순서대로 실행합니다.
 
 ```yaml

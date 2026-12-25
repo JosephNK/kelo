@@ -120,7 +120,7 @@ workspaces:
 `graphify: true`면 `git push` 때 코드·문서가 바뀐 경우에만 [graphify](https://github.com/Graphify-Labs/graphify) 그래프(`graphify-out/`)를 갱신합니다. setup이 루트에서 `scripts/gen-graphify.mjs`를 실행해 다음을 적용합니다.
 
 - `.husky/pre-push` — 표시된 블록만 추가하고 기존 내용은 보존합니다. LLM 없이 `graphify update .`를 실행하며, graphify가 없거나 실패해도 push를 막지 않습니다.
-- `.claude/rules/kelo-graphify.md` — 문서 변경이 누적 100줄 이상이면 hook이 `/graphify --update 필요`를 출력하고, push한 Claude 세션이 이어서 실행합니다(세션 사용량 소모). 처음 한 번 `/graphify`로 분석한 PC에서만 동작합니다.
+- `.claude/rules/kelo-graphify.md` — 코드베이스를 파악할 때 파일 검색 전에 그래프를 먼저 조회하게 합니다. 또 문서 변경이 누적 100줄 이상이면 hook이 `/graphify --update 필요`를 출력하고, push한 Claude 세션이 이어서 실행합니다(세션 사용량 소모). 처음 한 번 `/graphify`로 분석한 PC에서만 동작합니다.
 - `.gitignore`에 `graphify-out/`, `.graphifyignore`에 이미지 확장자 — 없을 때만 추가합니다. 그래프는 공유하지 않고 각자 만듭니다.
 
 graphify는 직접 설치합니다: `uv tool install graphifyy && graphify install`. `graphify: false`로 다시 setup하면 hook 블록과 규칙 파일을 지우고, ignore 항목과 그래프는 남깁니다.

@@ -64,6 +64,8 @@ test("gen: 4개 파일을 만들고 재실행해도 그대로다", () => {
     files.map((f) => read(dir, f)),
     first,
   );
+  assert.match(first[1], /graphify query/);
+  assert.match(first[1], /\/graphify --update/);
   assert.match(first[2], /^graphify-out\/$/m);
   assert.match(first[3], /^\*\.png$/m);
 });

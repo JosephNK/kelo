@@ -2941,10 +2941,10 @@ escape-string-regexp@^4.0.0:
   resolved "https://registry.yarnpkg.com/escape-string-regexp/-/escape-string-regexp-4.0.0.tgz#14ba83a5d373e3d311e5afca29cf5bfad965bf34"
   integrity sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==
 
-eslint-config-kelo-nestjs@2.8.0:
-  version "2.8.0"
-  resolved "https://registry.yarnpkg.com/eslint-config-kelo-nestjs/-/eslint-config-kelo-nestjs-2.8.0.tgz#91c24034654185ffd00bdc94ac9aad332aebb714"
-  integrity sha512-pCNt+Z0LwKqlInboQXXMuV+fz/EzqA8ZAmgNjrzVumEyjySHV2UbAwpdixzw4WPB/iAlHX3jCBFCcMw1SJ0oLw==
+eslint-config-kelo-nestjs@2.8.1:
+  version "2.8.1"
+  resolved "https://registry.yarnpkg.com/eslint-config-kelo-nestjs/-/eslint-config-kelo-nestjs-2.8.1.tgz#997b149038e6a8a5214b26e7550482adcaafbee2"
+  integrity sha512-3EDC50DmV6gNYRcEHLavs2DPUWB/R4mi+xP1zD1cFdbXuMS6Z/TR1wn+6COMcxc2UIpV/vefE04BzN9ioL7I2g==
 
 eslint-config-prettier@^10.1.8:
   version "10.1.8"

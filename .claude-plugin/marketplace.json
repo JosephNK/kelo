@@ -23,7 +23,8 @@
         "eslint",
         "nextjs",
         "nestjs",
-        "flutter"
+        "flutter",
+        "python"
       ],
       "category": "workflow"
     }

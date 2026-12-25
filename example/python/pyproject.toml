@@ -1,0 +1,13 @@
+[project]
+name = "example-python"
+version = "0.1.0"
+description = "kelo setup 검증용 Python(uv) 예제"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+example-python = "example_python.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"

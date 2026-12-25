@@ -2,7 +2,7 @@
 
 # graphify
 
-`graphify-out/`은 git에 올리지 않는 로컬 지식 그래프다. `.husky/pre-push`가 코드·문서 변경 시 LLM 없이 갱신한다. 아래 명령은 모두 저장소 루트에서 실행한다.
+`graphify-out/`은 git에 올리지 않는 로컬 지식 그래프다. `pre-push` hook이 코드·문서 변경 시 LLM 없이 갱신한다. 아래 명령은 모두 저장소 루트에서 실행한다.
 
 ## 조회
 

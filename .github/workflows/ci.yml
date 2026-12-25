@@ -41,6 +41,10 @@ jobs:
           key: examples-${{ runner.os }}-${{ hashFiles('example/nestjs/yarn.lock', 'example/nx-monorepo/pnpm-lock.yaml') }}
           restore-keys: examples-${{ runner.os }}-
 
+      # example/python lint와 Python hook 테스트가 uv로 ruff를 실행한다
+      - name: Install uv
+        run: pipx install uv==0.14.0
+
       - name: Install root dependencies
         run: npm ci
 

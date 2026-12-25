@@ -10,6 +10,7 @@
 #     ("Managed by kelo" 등)가 있는 파일 — 모노레포 루트 설정처럼 kelo가 만들지 않은 같은
 #     이름의 파일은 대상이 아니다
 #   - .kelo/plugins/** (vendored Flutter lint plugins, 항상)
+#   - .kelo/ruff.toml, .kelo/lint.sh (Python, 항상 — 프로젝트 설정은 루트 ruff.toml)
 #
 # kelo.lint.json은 대상이 아니다: stacks는 sync가 갱신하고, ignores·boundary* 는 프로젝트가
 # 직접 편집하는 키다. 규칙을 사실상 끄는 넓은 제외 패턴은 kelo 패키지가 로드 단계에서 거부한다.
@@ -24,7 +25,7 @@ TOOL_NAME=$(echo "$INPUT" | jq -r '.tool_name // empty')
 
 [ "$KELO_ALLOW_LINT_CONFIG_EDIT" = "1" ] && exit 0
 
-PROTECTED_WORD_RE='(eslint\.config\.mjs|stylelint\.config\.mjs|analysis_options\.yaml|\.kelo/plugins)'
+PROTECTED_WORD_RE='(eslint\.config\.mjs|stylelint\.config\.mjs|analysis_options\.yaml|\.kelo/plugins|\.kelo/ruff\.toml|\.kelo/lint\.sh)'
 MANAGED_HEADER_RE='Managed by kelo|GENERATED FILE - DO NOT MODIFY'
 
 # 경로가 kelo 저장소 내부인지 (example/ 검증 프로젝트 포함)
@@ -46,6 +47,7 @@ is_managed() {
   local p="$1"
   case "$p" in
     */.kelo/plugins/* | .kelo/plugins/*) return 0 ;;
+    */.kelo/ruff.toml | .kelo/ruff.toml | */.kelo/lint.sh | .kelo/lint.sh) return 0 ;;
   esac
   echo "$p" | grep -qE '(^|/)(eslint\.config\.mjs|stylelint\.config\.mjs|analysis_options\.yaml)$' || return 1
   [ -f "$p" ] || return 1
@@ -55,7 +57,7 @@ is_managed() {
 block() {
   echo "차단: kelo가 관리하는 lint 설정 파일은 수정할 수 없습니다 ($1)." >&2
   echo "- kelo 규칙 변경/완화: kelo 저장소에서 규칙을 수정하고 배포하세요." >&2
-  echo "- 프로젝트 전용 규칙 추가: eslint.project.config.mjs에 작성하세요." >&2
+  echo "- 프로젝트 전용 규칙 추가: eslint.project.config.mjs(Python은 ruff.toml)에 작성하세요." >&2
   echo "- 제외 경로·boundary 확장: kelo.lint.json의 ignores/boundaryIgnores/boundaryElements를 편집하세요." >&2
   echo "- 스택 변경: kelo.yaml의 stacks를 고친 뒤 /kelo:setup 을 실행하세요." >&2
   echo "- lint 에러는 설정이 아니라 코드를 수정해 해결하세요." >&2

@@ -11,8 +11,8 @@
   graph_marker=graphify-out/.kelo_graph_commit
   if [ -f graphify-out/graph.json ] && [ -f "$graph_marker" ] &&
     git diff --quiet "$(cat "$graph_marker")" HEAD -- \
-      '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.dart' '*.kt' '*.swift' '*.java' '*.sql' \
-      '*.md' '*.mdx' '*.json' '*.yaml' '*.yml' 2>/dev/null; then
+      '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.dart' '*.py' '*.pyi' '*.kt' '*.swift' '*.java' '*.sql' \
+      '*.md' '*.mdx' '*.json' '*.yaml' '*.yml' '*.toml' 2>/dev/null; then
     echo "graphify: 코드·문서 변경 없음, 건너뜀"
   else
     echo "graphify: 그래프 갱신"

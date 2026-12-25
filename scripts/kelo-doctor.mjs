@@ -6,6 +6,7 @@
 //   rules/<fw>/doctor.yaml의 힌트로 옮길 위치를 제안한다 (파일은 옮기지 않는다).
 //   tsconfig에 없어 projectService 파싱에 실패한 파일은 원인과 해결 방법을
 //   안내한다 (tsconfig는 고치지 않는다).
+// - Python: kelo가 고정한 버전의 ruff check·format --check → 위반 수, 상위 규칙, 포맷 안 된 파일 수.
 // - Flutter: `dart analyze --format=machine` → 심각도별 수와 상위 코드.
 // =============================================================================
 
@@ -14,6 +15,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 import YAML from "yaml";
+
+import { RUFF_VERSION } from "./python/ruff-version.mjs";
 
 const BOUNDARY_RULES = new Set([
   "boundaries/dependencies",
@@ -175,11 +178,48 @@ function runFlutterProject(project) {
   };
 }
 
+function runPythonProject(project) {
+  const ruff = (...args) =>
+    spawnSync("uv", ["tool", "run", "-q", `ruff@${RUFF_VERSION}`, ...args], {
+      cwd: project.dir,
+      encoding: "utf8",
+      env: { ...process.env, PWD: project.dir },
+      maxBuffer: 256 * 1024 * 1024,
+    });
+  const check = ruff("check", "--output-format", "json", ".");
+  if (check.error) return { failed: `uv 실행 실패: ${check.error.message}` };
+  let violations;
+  try {
+    violations = JSON.parse(check.stdout);
+  } catch {
+    return {
+      failed: `ruff 실행 실패 (exit ${check.status}): ${check.stderr.trim().split("\n").slice(-3).join(" / ")}`,
+    };
+  }
+  const rules = new Map();
+  for (const { code } of violations) {
+    const id = code ?? "(parse)";
+    rules.set(id, (rules.get(id) ?? 0) + 1);
+  }
+  const format = ruff("format", "--check", ".");
+  return {
+    errors: violations.length,
+    warnings: 0,
+    unformatted: Number(
+      /(\d+) files? would be reformatted/.exec(
+        `${format.stdout}\n${format.stderr}`,
+      )?.[1] ?? 0,
+    ),
+    topRules: topCounts(rules),
+  };
+}
+
 function formatReport(label, project, r) {
   const out = [`\n▶ ${label} (${project.framework})`];
   if (r.failed) return [...out, `  ✖ ${r.failed}`].join("\n");
   const counts = [`error ${r.errors}`, `warn ${r.warnings}`];
   if (r.infos !== undefined) counts.push(`info ${r.infos}`);
+  if (r.unformatted !== undefined) counts.push(`포맷 필요 ${r.unformatted}`);
   if (r.boundary !== undefined) counts.push(`경계 위반 ${r.boundary}`);
   if (r.unknownFiles !== undefined)
     counts.push(`미분류 파일 ${r.unknownFiles}`);
@@ -203,10 +243,12 @@ function formatReport(label, project, r) {
 export function doctor(config, { json, pluginRoot }) {
   const reports = config.workspaces.map((project) => {
     const label = config.mode === "single" ? project.name : project.path;
-    const result =
-      project.framework === "flutter"
-        ? runFlutterProject(project)
-        : runEslintProject(project, loadHints(pluginRoot, project.framework));
+    const run = { flutter: runFlutterProject, python: runPythonProject }[
+      project.framework
+    ];
+    const result = run
+      ? run(project)
+      : runEslintProject(project, loadHints(pluginRoot, project.framework));
     return { label, project, result };
   });
 

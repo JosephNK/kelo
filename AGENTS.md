@@ -1,6 +1,6 @@
 # kelo
 
-`kelo`는 Next.js / NestJS / Flutter 프로젝트의 lint 규칙 원본과, 소비 프로젝트에 이를 적용하는 Claude Code 플러그인(`/kelo:setup` 등)을 관리한다.
+`kelo`는 Next.js / NestJS / Flutter / Python 프로젝트의 lint 규칙 원본과, 소비 프로젝트에 이를 적용하는 Claude Code 플러그인(`/kelo:setup` 등)을 관리한다.
 
 ## 수정 → 검증
 
@@ -11,6 +11,7 @@
 | `rules/{nextjs,nestjs}/base/eslint-rules/**` | `node scripts/typescript/gen-eslint-reference.mjs rules/<fw>/base/eslint.rules.mjs [--check]` |
 | `rules/nextjs/base/stylelint.rules.mjs` | `node scripts/typescript/gen-stylelint-reference.mjs rules/nextjs/base/stylelint.rules.mjs [--check]` |
 | `rules/flutter/**/custom-lint/**` | `node scripts/flutter/gen-custom-lint-reference.mjs [--check]` |
+| `rules/python/base/**`, ruff 버전(`scripts/python/ruff-version.mjs`) | `node scripts/kelo.mjs setup -p example/python` 후 `sh example/python/.kelo/lint.sh` |
 | 공통 | `npm test` — 두 npm 패키지의 복사본 파일 동일성, Flutter lint 코드 접두어 등록, example에서 실제 ESLint로 도는 위반 fixture(`test/lint-fixtures.data.mjs`)와 example lint 0건 등 |
 
 새 파일을 패키지에 넣었다면 `cd rules/<fw> && npm pack --dry-run`으로 포함 여부를 확인한다.
@@ -35,14 +36,15 @@ class AlS1FileSizeLint extends DartLint { ... }
 - `rules/<fw>/stacks.yaml` — 스택 정의. 스택이 기여하는 산출물은 `rules/<fw>/<stack>/`의 파일 존재로 정해진다.
 - `rules/<fw>/pipeline.yaml` — 실행 단계와 순서.
 - `kelo.yaml`의 `orchestration`·`graphify`(루트 키)는 pipeline 단계가 아니다 — `setup()`이 모든 단계 뒤 루트에서 `scripts/gen-orchestration.mjs`·`scripts/gen-graphify.mjs`를 실행한다.
+- git hook은 저장소 단위다 — Python만 있는 저장소는 `.githooks/`, Node가 있으면 `.husky/`를 쓴다(`setup()`이 결정). kelo가 넣는 내용은 `scripts/hook-block.mjs`의 표시된 블록으로만 관리해 프로젝트 내용을 보존한다.
 - 생성 스크립트는 상대 경로를 `PWD` 기준으로 푼다 — 하위 프로세스에 `PWD`를 cwd로 넘길 것.
 
 ## example 검증
 
-`example/`(git 추적됨)의 4개 프로젝트로 검증한다.
+`example/`(git 추적됨)의 5개 프로젝트로 검증한다.
 
 ```bash
-node scripts/kelo.mjs setup -p example/<nextjs|nestjs|flutter|nx-monorepo> --no-install --analysis-path rules/flutter/base/analysis/kelo_analysis
+node scripts/kelo.mjs setup -p example/<nextjs|nestjs|flutter|nx-monorepo|python> --no-install --analysis-path rules/flutter/base/analysis/kelo_analysis
 ```
 
 - `--no-install`: example의 git 루트가 이 저장소라, 설치 시 husky `prepare`가 저장소 hook을 바꾸고 레지스트리 패키지가 로컬 pack을 덮어쓴다. 로컬 패키지는 `npm pack` 결과를 `node_modules/eslint-config-kelo-<fw>`에 푼다 (nx는 `scripts/pack-kelo-local.sh`).

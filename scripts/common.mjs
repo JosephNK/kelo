@@ -31,7 +31,7 @@ export function normalizePath(p) {
 // Accept <p> as a valid project root if either:
 //   (1) <p>/.git exists — single-project repo (file or directory; latter for
 //       worktrees/submodules)
-//   (2) <p>/package.json exists AND .git exists in some ancestor — monorepo
+//   (2) <p>/package.json or <p>/pyproject.toml exists AND .git exists in some ancestor — monorepo
 //       workspace (e.g., apps/web/ inside a repo with .git at root)
 //
 // Original guardrail intent — rejecting random subdirs like `app/` that have
@@ -44,8 +44,12 @@ export function ensureGitRepo(p = ".") {
   // (1) Local .git → traditional single-project mode
   if (fs.existsSync(path.join(p, ".git"))) return;
 
-  // (2) Monorepo workspace: own package.json + .git in ancestor
-  if (fs.existsSync(path.join(p, "package.json"))) {
+  // (2) Monorepo workspace: own package.json / pyproject.toml + .git in ancestor
+  if (
+    ["package.json", "pyproject.toml"].some((f) =>
+      fs.existsSync(path.join(p, f)),
+    )
+  ) {
     let current = path.resolve(p);
     const root = path.parse(current).root;
     while (current !== root) {
@@ -59,7 +63,7 @@ export function ensureGitRepo(p = ".") {
   const msg = [
     `${p} is not a git repository root (missing ${p}/.git)`,
     "Hint: pass -p <project-root> or cd into the project root first.",
-    "      (monorepo workspaces are accepted if <p>/package.json exists and .git is in an ancestor)",
+    "      (monorepo workspaces are accepted if <p>/package.json or pyproject.toml exists and .git is in an ancestor)",
   ].join("\n");
   throw new Error(msg);
 }

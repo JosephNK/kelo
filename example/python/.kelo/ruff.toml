@@ -1,0 +1,19 @@
+# Managed by kelo (/kelo:setup) — 직접 수정하지 말 것, 재실행 시 덮어쓴다.
+# 프로젝트 전용 설정은 프로젝트 루트의 ruff.toml에 쓴다.
+# target-version은 두지 않는다 — ruff가 pyproject.toml의 requires-python을 따른다.
+line-length = 100
+
+[lint]
+select = [
+  "E4", # import 위치·형식
+  "E7", # 한 줄 여러 문장, 모호한 이름, bare except
+  "E9", # 문법 오류
+  "F", # 미사용 import·변수, 정의되지 않은 이름
+  "I", # import 정렬
+  "B", # 버그로 이어지기 쉬운 패턴
+  "UP", # 지원 Python 버전에 맞는 최신 문법
+]
+
+[format]
+# 직접 쓴 문서의 코드 블록은 고치지 않는다
+exclude = ["*.md"]

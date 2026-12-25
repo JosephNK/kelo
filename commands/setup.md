@@ -1,5 +1,5 @@
 ---
-description: Set up or sync Kelo (Next.js / NestJS / Flutter, single project or monorepo) from kelo.yaml
+description: Set up or sync Kelo (Next.js / NestJS / Flutter / Python, single project or monorepo) from kelo.yaml
 argument-hint: "[project-path]"
 ---
 
@@ -43,6 +43,7 @@ node "$KELO_DIR/scripts/kelo.mjs" detect -p "$PROJECT_ROOT"
 출력(JSON)의 `mode`에 따라:
 
 - `single` — `project.framework`(감지 실패 시 `null`)를 보여주고 확정받습니다. 이어서 `stacks[<framework>]` 목록을 **설명과 함께 전부** 보여주고 선택받습니다(복수 선택, 없어도 됨). `name`(기본: `project.name`), AGENTS.md 생성 여부(기본: 예), Flutter면 `entryDir`(기본: `project.entryDir`)를 확인합니다.
+- Python(`pyproject.toml`)은 스택이 없어 스택 질문을 건너뜁니다. 저장소에 Python만 있으면 `packageManager`는 `uv`로 고정이라 묻지 않습니다.
 - `workspaces` — `workspaces` 후보 목록을 보여주고 포함할 워크스페이스와 framework를 확정받은 뒤, 워크스페이스마다 위와 같이 스택·이름·AGENTS 여부(·entryDir)를 받습니다.
 - `packageManager`는 감지값을 보여주고 다르면 고칩니다.
 - 오케스트레이션 모드 사용 여부(기본: 아니오 — 키 생략)를 묻습니다. 메인 세션이 분석·설계만 하고 구현·검증은 `kelo:implementer` / `kelo:verifier`에 위임하는 모드입니다. 사용하면 메인 세션 모델(기본: `fable` — 최신 Fable을 따름, 별칭 `opus` 등이나 버전 고정 풀 ID 가능)을 확인합니다. 루트 설정이라 모노레포에서도 워크스페이스가 아닌 최상위에 둡니다.
@@ -52,7 +53,7 @@ node "$KELO_DIR/scripts/kelo.mjs" detect -p "$PROJECT_ROOT"
 
 ```yaml
 # 단일 프로젝트
-framework: nextjs        # nextjs | nestjs | flutter
+framework: nextjs        # nextjs | nestjs | flutter | python
 name: web
 stacks: [tanstack-query]
 agents: true
@@ -124,14 +125,24 @@ node "$KELO_DIR/scripts/tool-deps.mjs" -p "$PROJECT_ROOT" --scope setup[,orchest
 git diff -- '*pubspec.lock' | grep -E '^[-+]    version:' | wc -l
 ```
 
+## 4-1. 확인 (Python)
+
+출력의 `Note:` 줄을 빠짐없이 전합니다.
+
+- 기존 ruff 설정이 있어 kelo 규칙이 적용되지 않은 경우: 안내된 `extend` 추가 여부를 사용자에게 묻고, 동의한 경우에만 고칩니다.
+- 기존 git hook이 있어 `core.hooksPath`를 바꾸지 않은 경우: kelo hook이 아직 동작하지 않는다고 알립니다.
+- hook을 켰으면, 다른 PC에서는 clone 후 `git config core.hooksPath .githooks`를 한 번 실행해야 한다고 알립니다.
+- 기존 코드는 자동으로 고치거나 포맷하지 않습니다. 6단계 진단 결과를 보고하고, `sh .kelo/lint.sh --fix`는 사용자가 원할 때만 실행합니다.
+
 ## 5. 보고
 
 `kelo.mjs` 출력의 단계별 결과를 요약합니다. 생성물 소유 구분:
 
-- **kelo 관리 (매번 재생성)**: `AGENTS.md`(+ `@AGENTS.md`를 import하는 `CLAUDE.md`), `docs/{ARCHITECTURE,CONVENTIONS}.md`, `eslint.config.mjs`, `stylelint.config.mjs`, `prettier.config.mjs`, `.husky/*`, `commitlint.config.mjs`, `analysis_options.yaml`, `.kelo/plugins/**`, `.claude/rules/kelo-orchestration.md`(`orchestration` 사용 시), `.claude/rules/kelo-graphify.md`(`graphify` 사용 시)
-- **`.husky/pre-push`·`.gitignore`·`.graphifyignore`**: `graphify` 사용 시 kelo 블록·항목만 추가하고 나머지 내용은 보존합니다.
+- **kelo 관리 (매번 재생성)**: `AGENTS.md`(+ `@AGENTS.md`를 import하는 `CLAUDE.md`), `docs/{ARCHITECTURE,CONVENTIONS}.md`, `eslint.config.mjs`, `stylelint.config.mjs`, `prettier.config.mjs`, `.husky/*`, `commitlint.config.mjs`, `analysis_options.yaml`, `.kelo/plugins/**`, `.kelo/ruff.toml`·`.kelo/lint.sh`(Python), `.claude/rules/kelo-orchestration.md`(`orchestration` 사용 시), `.claude/rules/kelo-graphify.md`(`graphify` 사용 시)
+- **`.githooks/*`(Python)**: kelo 블록만 관리하고 나머지 내용은 보존합니다.
+- **`.husky/pre-push`(Python만 있으면 `.githooks/pre-push`)·`.gitignore`·`.graphifyignore`**: `graphify` 사용 시 kelo 블록·항목만 추가하고 나머지 내용은 보존합니다.
 - **`.claude/settings.json`**: `orchestration` 사용 시 `model` 키만 관리하고 나머지 키·순서는 보존합니다.
-- **프로젝트 소유 (없을 때만 생성)**: `kelo.yaml`, `kelo.lint.json`, `eslint.project.config.mjs`, `AGENTS.PROJECT.md`, `docs/CONVENTIONS.PROJECT.md`
+- **프로젝트 소유 (없을 때만 생성)**: `kelo.yaml`, `kelo.lint.json`, `eslint.project.config.mjs`, `ruff.toml`(Python), `AGENTS.PROJECT.md`, `docs/CONVENTIONS.PROJECT.md`
 - 모노레포 루트의 `.husky/`·`commitlint.config.mjs`는 **없을 때만** 생성합니다.
 
 `orchestration` 단계가 실행됐다면 함께 안내합니다:

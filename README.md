@@ -1,6 +1,6 @@
 # kelo
 
-Flutter / Next.js / NestJS용 Claude Code 플러그인 — 프로젝트 셋업, 스크린·BLoC 스캐폴딩, OpenAPI 코드젠, 빌드·배포, TDD·코드리뷰, 컨벤션 관리를 하나로.
+Flutter / Next.js / NestJS / Python용 Claude Code 플러그인 — 프로젝트 셋업, 스크린·BLoC 스캐폴딩, OpenAPI 코드젠, 빌드·배포, TDD·코드리뷰, 컨벤션 관리를 하나로.
 
 ## Quick Start
 
@@ -66,6 +66,7 @@ Add to your project's `.claude/settings.json` so teammates get the plugin automa
 | **Flutter** | freezed, go-router, leaf-kit, easy-localization |
 | **Next.js** | tanstack-query, next-proxy                      |
 | **NestJS**  | typeorm                                         |
+| **Python**  | (없음 — uv 프로젝트 공통 규칙만)                |
 
 ## Setup (`/kelo:setup`)
 
@@ -77,11 +78,11 @@ Add to your project's `.claude/settings.json` so teammates get the plugin automa
 
 ```yaml
 # 단일 프로젝트
-framework: nextjs        # nextjs | nestjs | flutter
+framework: nextjs        # nextjs | nestjs | flutter | python
 name: web                # 기본: 디렉터리 이름
 stacks: [tanstack-query]
 agents: true             # AGENTS.md + CLAUDE.md 생성 (기본 true)
-packageManager: pnpm     # 생략하면 매번 감지
+packageManager: pnpm     # 생략하면 매번 감지 (Python만 있으면 uv)
 # entryDir: app          # flutter만 (기본 app)
 # orchestration: true    # 오케스트레이션 모드 (아래 참고, 기본: 생략 = 사용 안 함)
 # graphify: true         # push 시 지식 그래프 갱신 (아래 참고, 기본: 생략 = 사용 안 함)
@@ -101,6 +102,15 @@ workspaces:
 
 모노레포에서는 워크스페이스별 생성 → 루트에서 install 한 번 → 워크스페이스별 후속 단계 순으로 실행하고, 루트 `.husky/`·`commitlint.config.mjs`는 없을 때만 만듭니다.
 
+### Python
+
+`pyproject.toml`이 있는 uv 프로젝트를 지원합니다. workspace 선언이 없어도 두 단계 아래 폴더까지 찾아 `workspaces` 후보로 보여줍니다. Node는 필요 없습니다.
+
+- **lint** — `.kelo/ruff.toml`(kelo 관리)과 이를 `extend`하는 `ruff.toml`(프로젝트 소유, 없을 때만 생성). 이미 ruff 설정(`[tool.ruff]` 등)이 있으면 건드리지 않고, 연결 방법만 안내합니다.
+- **실행** — `sh .kelo/lint.sh [--fix] [파일...]`. ruff는 `uv tool run`으로 고정 버전을 실행하므로 프로젝트의 의존성·`uv.lock`·`.venv`는 바뀌지 않습니다.
+- **git hook** — `.githooks/pre-commit`(staged 파일 ruff 검사)과 `.githooks/commit-msg`(Conventional Commits). setup이 이 clone의 `core.hooksPath`를 설정하고, 다른 PC에서는 clone 후 `git config core.hooksPath .githooks`를 한 번 실행합니다. 이미 다른 hook을 쓰고 있으면 바꾸지 않고 안내합니다. husky를 쓰는 저장소에서는 `.husky/pre-commit`에 검사만 추가합니다.
+- **문서** — `AGENTS.md`·`docs/CONVENTIONS.md`는 다른 프레임워크와 같습니다. 강제할 폴더 구조가 아직 없어 `ARCHITECTURE.md`는 만들지 않습니다.
+
 ### 오케스트레이션 모드 (`orchestration`)
 
 메인 세션은 분석·설계만 하고 구현은 `kelo:implementer`, 검증은 `kelo:verifier`, 보안 민감 변경의 보안 검증과 요청 시 저장소 보안 감사는 `kelo:security-auditor`(모두 플러그인 포함 서브에이전트)에 위임합니다. 에이전트가 쓰는 외부 도구(verifier: `open-code-review` 플러그인·`ocr` CLI, security-auditor: [security-audit 스킬](https://github.com/cloudflare/security-audit-skill))는 setup이 확인하고, 없으면 사용자 동의를 받아 설치합니다 (`scripts/tool-deps.mjs`). setup이 모든 단계 뒤 루트에서 `scripts/gen-orchestration.mjs`를 실행해 `.claude/rules/kelo-orchestration.md`를 쓰고 `.claude/settings.json`의 `model` 키만 설정합니다 (나머지 키 보존). `.claude/`는 세션을 시작하는 디렉터리 기준이라 모노레포에서도 루트 키입니다.
@@ -119,7 +129,7 @@ workspaces:
 
 `graphify: true`면 `git push` 때 코드·문서가 바뀐 경우에만 [graphify](https://github.com/Graphify-Labs/graphify) 그래프(`graphify-out/`)를 갱신합니다. setup이 루트에서 `scripts/gen-graphify.mjs`를 실행해 다음을 적용합니다.
 
-- `.husky/pre-push` — 표시된 블록만 추가하고 기존 내용은 보존합니다. LLM 없이 `graphify update .`를 실행하며, graphify가 없거나 실패해도 push를 막지 않습니다.
+- `.husky/pre-push`(Python만 있는 저장소는 `.githooks/pre-push`) — 표시된 블록만 추가하고 기존 내용은 보존합니다. LLM 없이 `graphify update .`를 실행하며, graphify가 없거나 실패해도 push를 막지 않습니다.
 - `.claude/rules/kelo-graphify.md` — 코드베이스를 파악할 때 파일 검색 전에 그래프를 먼저 조회하게 합니다. 또 문서 변경이 누적 100줄 이상이면 hook이 `/graphify --update 필요`를 출력하고, push한 Claude 세션이 이어서 실행합니다(세션 사용량 소모). 처음 한 번 `/graphify`로 분석한 PC에서만 동작합니다.
 - `.gitignore`에 `graphify-out/`, `.graphifyignore`에 이미지 확장자 — 없을 때만 추가합니다. 그래프는 공유하지 않고 각자 만듭니다.
 
@@ -206,7 +216,11 @@ node scripts/kelo.mjs setup    -p <dir> [--dry-run] [--no-install] [--move-app]
 ./scripts/gen-orchestration.mjs -p /path/to/project --remove
 
 # graphify (pre-push 그래프 갱신 + .claude/rules/kelo-graphify.md + ignore 항목)
-./scripts/gen-graphify.mjs -p /path/to/project [--remove]
+./scripts/gen-graphify.mjs -p /path/to/project [--hooks-dir .githooks] [--remove]
+
+# Python (ruff 규칙 / 저장소 git hook)
+./scripts/python/gen-ruff.mjs -p /path/to/project
+./scripts/python/gen-githooks.mjs -p /path/to/repo --hooks-dir .githooks --project <path>...
 
 # TypeScript (Next.js / NestJS)
 ./scripts/typescript/gen-eslint.mjs <framework> -p /path/to/project

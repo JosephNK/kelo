@@ -24,15 +24,17 @@ import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 
 import { doctor } from "./kelo-doctor.mjs";
+import { GITHOOKS_DIR, HUSKY_DIR } from "./hook-block.mjs";
 import { checkStackDefinitions, checkStackSelection } from "./stacks.mjs";
 
 const PLUGIN_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
-const FRAMEWORKS = ["nextjs", "nestjs", "flutter"];
+const FRAMEWORKS = ["nextjs", "nestjs", "flutter", "python"];
 const CONFIG_FILE = "kelo.yaml";
-const PACKAGE_MANAGERS = ["npm", "yarn", "pnpm", "bun"];
+const NODE_PACKAGE_MANAGERS = ["npm", "yarn", "pnpm", "bun"];
+const PACKAGE_MANAGERS = [...NODE_PACKAGE_MANAGERS, "uv"];
 const DOCS = ["docs/ARCHITECTURE.md", "docs/CONVENTIONS.md"];
 
 const PROJECT_KEYS = ["framework", "name", "stacks", "agents", "entryDir"];
@@ -165,6 +167,20 @@ function normalizeOrchestration(where, value) {
   return ["--model", model];
 }
 
+const isPythonOnly = (workspaces) =>
+  workspaces.every((w) => w.framework === "python");
+
+// packageManager는 Node 의존성 설치용이다 — Python 프로젝트는 항상 uv라 섞인 저장소에서는 Node 쪽 값을 쓴다
+function checkPackageManager(where, packageManager, workspaces) {
+  if (packageManager === undefined) return;
+  const allowed = isPythonOnly(workspaces) ? ["uv"] : NODE_PACKAGE_MANAGERS;
+  if (!allowed.includes(packageManager)) {
+    throw new KeloError(
+      `${where}: 이 프로젝트 구성에서 packageManager는 ${allowed.join(" | ")} 중 하나여야 합니다 (현재: ${packageManager})`,
+    );
+  }
+}
+
 // kelo.yaml graphify → gen-graphify.mjs 인자 (없으면 null = 아무것도 안 함)
 function normalizeGraphify(where, value) {
   if (value === undefined) return null;
@@ -206,6 +222,7 @@ function loadConfig(root) {
         throw new KeloError(`${where}: 경로가 없습니다 (${ws.path})`);
       return { ...normalizeProject(where, ws, dir), path: ws.path };
     });
+    checkPackageManager(file, raw.packageManager, workspaces);
     return {
       mode: "workspaces",
       root,
@@ -217,13 +234,15 @@ function loadConfig(root) {
   }
 
   assertKeys(file, raw, SINGLE_KEYS);
+  const workspaces = [{ ...normalizeProject(file, raw, root), path: "." }];
+  checkPackageManager(file, raw.packageManager, workspaces);
   return {
     mode: "single",
     root,
     packageManager: raw.packageManager,
     orchestration: normalizeOrchestration(file, raw.orchestration),
     graphify: normalizeGraphify(file, raw.graphify),
-    workspaces: [{ ...normalizeProject(file, raw, root), path: "." }],
+    workspaces,
   };
 }
 
@@ -275,6 +294,7 @@ function detectFramework(dir) {
   if (hasDep(pkg, "next")) return "nextjs";
   if (hasDep(pkg, "@nestjs/core")) return "nestjs";
   if (findFlutterEntry(dir)) return "flutter";
+  if (fs.existsSync(path.join(dir, "pyproject.toml"))) return "python";
   return null;
 }
 
@@ -287,6 +307,22 @@ function workspacePatterns(root) {
   const pnpm = path.join(root, "pnpm-workspace.yaml");
   if (fs.existsSync(pnpm)) return readYaml(pnpm).packages ?? [];
   return [];
+}
+
+// 독립된 Python 프로젝트는 workspace 선언 없이 하위 폴더에 놓이는 경우가 많다 — 두 단계까지 찾는다
+const SKIP_DIRS = new Set(["node_modules", "venv", "build", "dist"]);
+function findPythonProjects(root, depth = 2, rel = "") {
+  return fs
+    .readdirSync(path.join(root, rel), { withFileTypes: true })
+    .filter(
+      (e) =>
+        e.isDirectory() && !e.name.startsWith(".") && !SKIP_DIRS.has(e.name),
+    )
+    .flatMap((e) => {
+      const sub = path.posix.join(rel, e.name);
+      if (fs.existsSync(path.join(root, sub, "pyproject.toml"))) return [sub];
+      return depth > 1 ? findPythonProjects(root, depth - 1, sub) : [];
+    });
 }
 
 function describeProject(dir) {
@@ -311,26 +347,42 @@ function detect(root) {
   const base = {
     root,
     configExists: fs.existsSync(configPath),
-    packageManager: detectPackageManager(root),
     stacks,
   };
+  const withPackageManager = (projects) =>
+    projects.length && isPythonOnly(projects)
+      ? "uv"
+      : detectPackageManager(root);
 
   const patterns = workspacePatterns(root);
-  if (patterns.length) {
+  const project = patterns.length ? null : describeProject(root);
+  const pythonDirs = project?.framework ? [] : findPythonProjects(root);
+  if (patterns.length || pythonDirs.length) {
     const dirs = [
       ...new Set(
         patterns
           .filter((p) => !p.startsWith("!"))
           .flatMap((p) => fs.globSync(p, { cwd: root }))
-          .filter((p) => fs.statSync(path.join(root, p)).isDirectory()),
+          .filter((p) => fs.statSync(path.join(root, p)).isDirectory())
+          .concat(pythonDirs),
       ),
     ].sort();
     const workspaces = dirs
       .map((p) => ({ path: p, ...describeProject(path.join(root, p)) }))
       .filter((w) => w.framework);
-    return { ...base, mode: "workspaces", workspaces };
+    return {
+      ...base,
+      packageManager: withPackageManager(workspaces),
+      mode: "workspaces",
+      workspaces,
+    };
   }
-  return { ...base, mode: "single", project: describeProject(root) };
+  return {
+    ...base,
+    packageManager: withPackageManager([project]),
+    mode: "single",
+    project,
+  };
 }
 
 // ─── 패키지 매니저 ────────────────────────────────────────────────────────────
@@ -627,7 +679,9 @@ class Runner {
 
 function setup(root, { dryRun, moveApp, noInstall, analysisPath }) {
   const config = loadConfig(root);
-  const packageManager = config.packageManager ?? detectPackageManager(root);
+  const pythonOnly = isPythonOnly(config.workspaces);
+  const packageManager =
+    config.packageManager ?? (pythonOnly ? "uv" : detectPackageManager(root));
   const runner = new Runner({
     dryRun,
     moveApp,
@@ -647,13 +701,36 @@ function setup(root, { dryRun, moveApp, noInstall, analysisPath }) {
   } else {
     setupWorkspaces(runner, config);
   }
+
+  // Node가 없는 저장소는 husky 대신 .githooks/를 쓴다. 이미 husky를 쓰면 거기에 맞춘다.
+  const hooksDir =
+    pythonOnly && !fs.existsSync(path.join(root, HUSKY_DIR))
+      ? GITHOOKS_DIR
+      : HUSKY_DIR;
+  const hooksDirArgs = ["--hooks-dir", hooksDir];
+  const pythonPaths = config.workspaces
+    .filter((w) => w.framework === "python")
+    .map((w) => path.posix.normalize(w.path).replace(/\/$/, ""));
+  applyRootGenerator(
+    runner,
+    config,
+    "python/gen-githooks.mjs",
+    pythonPaths.length
+      ? [...hooksDirArgs, ...pythonPaths.flatMap((p) => ["--project", p])]
+      : null,
+  );
   applyRootGenerator(
     runner,
     config,
     "gen-orchestration.mjs",
     config.orchestration,
   );
-  applyRootGenerator(runner, config, "gen-graphify.mjs", config.graphify);
+  applyRootGenerator(
+    runner,
+    config,
+    "gen-graphify.mjs",
+    config.graphify && [...hooksDirArgs, ...config.graphify],
+  );
 }
 
 // 프레임워크와 무관한 루트 설정이라 pipeline 단계가 아니다 — 모든 단계 뒤 루트에서 한 번
@@ -712,7 +789,8 @@ function setupWorkspaces(runner, config) {
     }
     runner.runStep(step, { ...rootProject, framework }, "root");
   }
-  runner.runStep({ builtin: "install" }, rootProject, "root");
+  if (!isPythonOnly(config.workspaces))
+    runner.runStep({ builtin: "install" }, rootProject, "root");
   for (const { ws, after } of plans)
     for (const step of after) runner.runStep(step, ws, ws.path);
 }

@@ -15,7 +15,7 @@ import {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 test("저장소의 stacks.yaml은 모두 유효하다", () => {
-  for (const fw of ["nextjs", "nestjs", "flutter"]) {
+  for (const fw of ["nextjs", "nestjs", "flutter", "python"]) {
     const file = path.join(ROOT, "rules", fw, "stacks.yaml");
     assert.deepEqual(
       checkStackDefinitions(YAML.parse(fs.readFileSync(file, "utf8"))),

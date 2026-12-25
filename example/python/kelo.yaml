@@ -1,0 +1,4 @@
+framework: python
+name: example-python
+agents: true
+packageManager: uv

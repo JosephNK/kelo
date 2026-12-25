@@ -1,0 +1,4 @@
+# Python 스택 정의 — /kelo:setup 선택지와 kelo.yaml `stacks` 검증의 원본. 아직 스택이 없다.
+# 스택이 기여하는 산출물은 rules/python/<stack>/ 의 파일 존재로 정해진다:
+#   conventions.md → CONVENTIONS.md 에 이어 붙임
+{}

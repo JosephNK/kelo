@@ -1,0 +1,12 @@
+# /kelo:setup 실행 단계 — scripts/kelo.mjs가 배열 순서대로 실행한다. (단계 문법은 rules/nestjs/pipeline.yaml 참고)
+#
+# install 단계가 없다: ruff는 `uv tool run`으로 버전을 고정해 실행하므로 프로젝트의
+# pyproject.toml 의존성·uv.lock·.venv를 바꾸지 않는다.
+# git hook은 저장소 단위라 여기 없다 — setup()이 모든 단계 뒤 루트에서 python/gen-githooks.mjs를 실행한다.
+
+steps:
+  - run: gen-agents.mjs {framework} -p . -n {name} --docs-dir docs
+    if: agents
+  - run: gen-conventions.mjs {framework} -p docs
+    stacks: { flag: --with, having: conventions.md }
+  - run: python/gen-ruff.mjs -p .

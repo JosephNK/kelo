@@ -7,7 +7,7 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/cleanup-old-versions.sh\"",
-            "description": "Remove stale kelo cache versions, keep only the active one"
+            "description": "Remove kelo cache versions older than the running one that have been orphaned for 7+ days"
           }
         ]
       }

@@ -216,8 +216,10 @@ if echo "$MATCH" | grep -qE "${G}clean\b[^;&|]*[[:space:]](-[a-zA-Z]*f[a-zA-Z]*|
     *) DRY="$DRY $tok" ;;
     esac
   done
+  # 번역된 git은 "Would remove" 대신 다른 문구를 출력한다 — C 로캘로 고정해야 목록을 읽을 수 있다.
+  # quotePath=false: 한글 파일명을 \355... 로 바꾸지 않아야 tar가 찾는다
   # shellcheck disable=SC2086
-  LIST=$(git clean -n $DRY 2>/dev/null | sed -n 's/^Would remove //p')
+  LIST=$(LC_ALL=C git -c core.quotePath=false clean -n $DRY 2>/dev/null | sed -n 's/^Would remove //p')
   if [ -n "$LIST" ]; then
     DIR="$(git rev-parse --git-dir)/kelo-backup"
     mkdir -p "$DIR" && FILE="$DIR/clean-${TS}.tar.gz"

@@ -16,11 +16,11 @@ let repo;
 const git = (...args) =>
   execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
 
-function run(hook, command, cwd = repo) {
+function run(hook, command, cwd = repo, env = {}) {
   const res = spawnSync("bash", [hook], {
     input: JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd }),
     encoding: "utf8",
-    env: { ...process.env, KELO_PROTECTED_BRANCHES: "" },
+    env: { ...process.env, KELO_PROTECTED_BRANCHES: "", ...env },
   });
   return { code: res.status, out: res.stdout, err: res.stderr };
 }
@@ -138,6 +138,17 @@ test("clean -fd: 지워질 untracked 파일을 tar로 보관하고 허용", () =
   });
   assert.match(list, /junk\/x\.log/);
   assert.equal(run(GIT_HOOK, "git clean -n -d").code, 0);
+});
+
+test("clean -f: 한국어 git과 한글 파일명에서도 보관한다", () => {
+  fs.writeFileSync(path.join(repo, "메모.log"), "x\n");
+  const r = run(GIT_HOOK, "git clean -f", repo, {
+    LC_ALL: "ko_KR.UTF-8",
+    LANGUAGE: "ko",
+  });
+  fs.rmSync(path.join(repo, "메모.log"));
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /clean-\S+\.tar\.gz/);
 });
 
 test("stash drop: 지울 stash를 백업 ref로 남기고 허용", () => {

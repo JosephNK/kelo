@@ -1,0 +1,870 @@
+# Managed by kelo (/kelo:setup) — 직접 수정하지 말 것, 재실행 시 덮어쓴다.
+# 프로젝트 전용 규칙은 프로젝트 루트의 .golangci.yml에 쓴다 (lint.sh가 이 설정 다음에 이어서 실행한다).
+version: "2"
+
+run:
+  relative-path-mode: gomod
+
+linters:
+  default: none
+  enable:
+    - errcheck # 확인하지 않은 에러
+    - govet # 컴파일러가 잡지 못하는 의심스러운 코드
+    - ineffassign # 쓰이지 않는 대입
+    - staticcheck # 버그·폐기된 API·불필요한 코드
+    - unused # 미사용 함수·변수·타입
+    - bodyclose # 닫지 않은 HTTP 응답 body
+    - errorlint # 래핑된 에러를 ==·타입 단언으로 비교
+    - nilerr # 에러를 확인하고도 nil을 반환
+    - rowserrcheck # 확인하지 않은 sql.Rows.Err
+    - sqlclosecheck # 닫지 않은 sql.Rows·Stmt
+    - depguard # 레이어 경계 (docs/ARCHITECTURE.md)
+    - modernize # go.mod의 Go 버전에 맞는 최신 문법
+    - nolintlint # 규칙 이름과 이유가 없는 nolint 주석
+  settings:
+    depguard:
+      rules:
+        domain:
+          list-mode: lax
+          files:
+            - ${base-path}/internal/**
+            - "!${base-path}/internal/handler/**"
+            - "!${base-path}/internal/handlers/**"
+            - "!${base-path}/internal/api/**"
+            - "!${base-path}/internal/httpapi/**"
+            - "!${base-path}/internal/http/**"
+            - "!${base-path}/internal/rest/**"
+            - "!${base-path}/internal/grpc/**"
+            - "!${base-path}/internal/controller/**"
+            - "!${base-path}/internal/controllers/**"
+            - "!${base-path}/internal/server/**"
+            - "!${base-path}/internal/router/**"
+            - "!${base-path}/internal/middleware/**"
+            - "!${base-path}/internal/consumer/**"
+            - "!${base-path}/internal/store/**"
+            - "!${base-path}/internal/storage/**"
+            - "!${base-path}/internal/repository/**"
+            - "!${base-path}/internal/repo/**"
+            - "!${base-path}/internal/database/**"
+            - "!${base-path}/internal/db/**"
+            - "!${base-path}/internal/persistence/**"
+            - "!${base-path}/internal/postgres/**"
+            - "!${base-path}/internal/mysql/**"
+            - "!${base-path}/internal/sqlite/**"
+            - "!${base-path}/internal/mongo/**"
+            - "!${base-path}/internal/redis/**"
+            - "!${base-path}/internal/queue/**"
+            - "!${base-path}/internal/client/**"
+            - "!${base-path}/internal/adapter/**"
+            - "!${base-path}/internal/adapters/**"
+          deny:
+            - pkg: example.com/example-go/internal/handler$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/handler/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/handlers$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/handlers/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/api$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/api/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/httpapi$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/httpapi/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/http$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/http/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/rest$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/rest/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/grpc$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/grpc/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/controller$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/controller/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/controllers$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/controllers/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/server$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/server/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/router$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/router/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/middleware$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/middleware/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/consumer$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/consumer/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/store$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/store/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/storage$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/storage/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/repository$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/repository/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/repo$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/repo/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/database$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/database/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/db$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/db/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/persistence$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/persistence/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/postgres$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/postgres/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/mysql$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/mysql/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/sqlite$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/sqlite/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/mongo$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/mongo/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/redis$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/redis/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/queue$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/queue/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/client$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/client/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/adapter$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/adapter/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/adapters$
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: example.com/example-go/internal/adapters/
+              desc: 도메인은 어댑터를 import할 수 없습니다 — 필요한 기능을 도메인에 인터페이스로 정의하고 구현은 cmd/에서 넘기세요
+            - pkg: net/http
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: database/sql
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: google.golang.org/grpc
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/gin-gonic/gin
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/labstack/echo
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/gofiber/fiber
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/go-chi/chi
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/gorilla/mux
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: gorm.io
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: entgo.io/ent
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/jmoiron/sqlx
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/jackc/pgx
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/lib/pq
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/go-sql-driver/mysql
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/mattn/go-sqlite3
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: modernc.org/sqlite
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: go.mongodb.org/mongo-driver
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/redis/go-redis
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/segmentio/kafka-go
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/IBM/sarama
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/rabbitmq/amqp091-go
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+            - pkg: github.com/aws/aws-sdk-go-v2
+              desc: 도메인은 통신·저장소 패키지를 import할 수 없습니다 — internal/의 어댑터(docs/ARCHITECTURE.md)로 옮기세요
+        handler:
+          list-mode: lax
+          files:
+            - ${base-path}/internal/handler/**
+            - ${base-path}/internal/handlers/**
+            - ${base-path}/internal/api/**
+            - ${base-path}/internal/httpapi/**
+            - ${base-path}/internal/http/**
+            - ${base-path}/internal/rest/**
+            - ${base-path}/internal/grpc/**
+            - ${base-path}/internal/controller/**
+            - ${base-path}/internal/controllers/**
+            - ${base-path}/internal/server/**
+            - ${base-path}/internal/router/**
+            - ${base-path}/internal/middleware/**
+          deny:
+            - pkg: example.com/example-go/internal/consumer$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/consumer/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/store$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/store/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/storage$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/storage/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repository$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repository/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repo$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repo/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/database$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/database/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/db$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/db/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/persistence$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/persistence/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/postgres$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/postgres/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mysql$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mysql/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/sqlite$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/sqlite/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mongo$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mongo/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/redis$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/redis/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/queue$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/queue/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/client$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/client/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapter$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapter/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapters$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapters/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+        consumer:
+          list-mode: lax
+          files:
+            - ${base-path}/internal/consumer/**
+          deny:
+            - pkg: example.com/example-go/internal/handler$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handler/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handlers$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handlers/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/api$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/api/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/httpapi$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/httpapi/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/http$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/http/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/rest$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/rest/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/grpc$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/grpc/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controller$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controller/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controllers$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controllers/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/server$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/server/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/router$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/router/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/middleware$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/middleware/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/store$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/store/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/storage$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/storage/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repository$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repository/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repo$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repo/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/database$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/database/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/db$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/db/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/persistence$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/persistence/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/postgres$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/postgres/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mysql$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mysql/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/sqlite$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/sqlite/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mongo$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mongo/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/redis$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/redis/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/queue$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/queue/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/client$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/client/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapter$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapter/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapters$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapters/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+        store:
+          list-mode: lax
+          files:
+            - ${base-path}/internal/store/**
+            - ${base-path}/internal/storage/**
+            - ${base-path}/internal/repository/**
+            - ${base-path}/internal/repo/**
+            - ${base-path}/internal/database/**
+            - ${base-path}/internal/db/**
+            - ${base-path}/internal/persistence/**
+            - ${base-path}/internal/postgres/**
+            - ${base-path}/internal/mysql/**
+            - ${base-path}/internal/sqlite/**
+            - ${base-path}/internal/mongo/**
+            - ${base-path}/internal/redis/**
+          deny:
+            - pkg: example.com/example-go/internal/handler$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handler/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handlers$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handlers/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/api$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/api/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/httpapi$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/httpapi/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/http$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/http/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/rest$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/rest/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/grpc$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/grpc/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controller$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controller/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controllers$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controllers/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/server$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/server/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/router$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/router/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/middleware$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/middleware/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/consumer$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/consumer/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/queue$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/queue/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/client$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/client/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapter$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapter/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapters$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapters/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+        queue:
+          list-mode: lax
+          files:
+            - ${base-path}/internal/queue/**
+          deny:
+            - pkg: example.com/example-go/internal/handler$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handler/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handlers$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handlers/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/api$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/api/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/httpapi$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/httpapi/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/http$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/http/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/rest$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/rest/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/grpc$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/grpc/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controller$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controller/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controllers$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controllers/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/server$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/server/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/router$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/router/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/middleware$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/middleware/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/consumer$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/consumer/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/store$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/store/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/storage$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/storage/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repository$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repository/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repo$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repo/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/database$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/database/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/db$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/db/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/persistence$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/persistence/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/postgres$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/postgres/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mysql$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mysql/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/sqlite$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/sqlite/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mongo$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mongo/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/redis$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/redis/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/client$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/client/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapter$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapter/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapters$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapters/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+        client:
+          list-mode: lax
+          files:
+            - ${base-path}/internal/client/**
+          deny:
+            - pkg: example.com/example-go/internal/handler$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handler/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handlers$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handlers/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/api$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/api/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/httpapi$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/httpapi/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/http$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/http/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/rest$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/rest/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/grpc$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/grpc/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controller$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controller/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controllers$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controllers/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/server$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/server/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/router$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/router/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/middleware$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/middleware/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/consumer$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/consumer/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/store$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/store/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/storage$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/storage/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repository$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repository/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repo$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repo/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/database$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/database/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/db$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/db/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/persistence$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/persistence/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/postgres$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/postgres/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mysql$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mysql/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/sqlite$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/sqlite/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mongo$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mongo/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/redis$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/redis/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/queue$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/queue/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapter$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapter/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapters$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/adapters/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+        adapter:
+          list-mode: lax
+          files:
+            - ${base-path}/internal/adapter/**
+            - ${base-path}/internal/adapters/**
+          deny:
+            - pkg: example.com/example-go/internal/handler$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handler/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handlers$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/handlers/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/api$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/api/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/httpapi$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/httpapi/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/http$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/http/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/rest$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/rest/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/grpc$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/grpc/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controller$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controller/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controllers$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/controllers/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/server$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/server/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/router$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/router/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/middleware$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/middleware/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/consumer$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/consumer/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/store$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/store/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/storage$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/storage/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repository$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repository/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repo$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/repo/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/database$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/database/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/db$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/db/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/persistence$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/persistence/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/postgres$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/postgres/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mysql$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mysql/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/sqlite$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/sqlite/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mongo$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/mongo/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/redis$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/redis/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/queue$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/queue/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/client$
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+            - pkg: example.com/example-go/internal/client/
+              desc: 역할이 다른 어댑터는 import할 수 없습니다 — 도메인을 거치거나 cmd/에서 조립하세요
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+  exclusions:
+    presets:
+      - std-error-handling # Close·Flush·Print 등 관례적으로 무시하는 에러
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+
+# 위반을 숨기지 않고 모두 보여준다
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

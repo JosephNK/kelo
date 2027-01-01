@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // =============================================================================
-// Wires the Python checks into the repository's git hooks. Run once per
+// Wires the Python / Go checks into the repository's git hooks. Run once per
 // repository by /kelo:setup (scripts/kelo.mjs) after every pipeline step.
 //
-//   --hooks-dir .githooks  repository without Node: pre-commit (ruff) and
+//   --hooks-dir .githooks  repository without Node: pre-commit (lint) and
 //                          commit-msg (Conventional Commits) shell hooks, and
 //                          `git config core.hooksPath .githooks` for this clone
 //   --hooks-dir .husky     repository already on husky: pre-commit only —
@@ -14,7 +14,7 @@
 // repository already uses.
 //
 // Usage:
-//   gen-githooks.mjs -p <repo-root> --hooks-dir <.githooks|.husky> --project <path>...
+//   gen-githooks.mjs -p <repo-root> --hooks-dir <.githooks|.husky> --project <python|go>:<path>...
 // =============================================================================
 
 import { spawnSync } from "node:child_process";
@@ -23,21 +23,34 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import commitlint from "../../rules/common/commitlint.config.mjs";
-import { ensureGitRepo, normalizePath } from "../common.mjs";
+import commitlint from "../rules/common/commitlint.config.mjs";
+import { ensureGitRepo, normalizePath } from "./common.mjs";
 import {
   GITHOOKS_DIR,
   HUSKY_DIR,
+  readIfExists,
   renderHook,
+  stripBlock,
   writeIfChanged,
-} from "../hook-block.mjs";
+} from "./hook-block.mjs";
 
-const BASE_DIR = path.resolve(
+const RULES_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../../rules/python/base",
+  "../rules",
 );
 // @commitlint/config-conventional의 header-max-length 기본값
 const HEADER_MAX_LENGTH = 100;
+const FRAMEWORKS = ["python", "go"];
+
+function parseProject(value) {
+  const at = value.indexOf(":");
+  const framework = value.slice(0, at);
+  if (at < 0 || !FRAMEWORKS.includes(framework))
+    throw new Error(
+      `--project는 <${FRAMEWORKS.join("|")}>:<path> (현재: ${value})`,
+    );
+  return { framework, path: value.slice(at + 1) };
+}
 
 function parseArgs(argv) {
   const args = { root: "", hooksDir: "", projects: [] };
@@ -48,11 +61,13 @@ function parseArgs(argv) {
     if (!value) throw new Error(`${a}: 값이 필요합니다`);
     if (a === "-p") args.root = value;
     else if (a === "--hooks-dir") args.hooksDir = value;
-    else if (a === "--project") args.projects.push(value);
+    else if (a === "--project") args.projects.push(parseProject(value));
     else throw new Error(`Unknown option: ${a}`);
   }
   if (!args.root || !args.projects.length)
-    throw new Error("-p <repo-root>와 --project <path>가 필요합니다");
+    throw new Error(
+      "-p <repo-root>와 --project <framework>:<path>가 필요합니다",
+    );
   if (![GITHOOKS_DIR, HUSKY_DIR].includes(args.hooksDir))
     throw new Error(`--hooks-dir는 ${GITHOOKS_DIR} | ${HUSKY_DIR}`);
   return args;
@@ -104,37 +119,53 @@ function main() {
   ensureGitRepo(args.root);
   const root = normalizePath(args.root);
   const dir = path.join(root, args.hooksDir);
-  const source = (name) => fs.readFileSync(path.join(BASE_DIR, name), "utf8");
+  const source = (name) => fs.readFileSync(path.join(RULES_DIR, name), "utf8");
 
   // git 저장소 루트 기준 경로로 넣는다 (루트가 저장소 하위 폴더인 example에서도 맞게)
   const top = git(root, "rev-parse", "--show-toplevel") || root;
   const prefix = path.relative(fs.realpathSync(top), fs.realpathSync(root));
-  const projects = args.projects.map((p) =>
-    shellQuote(path.posix.join(prefix.split(path.sep).join("/"), p) || "."),
-  );
+  const quotedProjects = (framework) =>
+    args.projects
+      .filter((p) => p.framework === framework)
+      .map((p) =>
+        shellQuote(
+          path.posix.join(prefix.split(path.sep).join("/"), p.path) || ".",
+        ),
+      )
+      .join(" ");
 
-  const hooks = [
-    [
-      "pre-commit",
-      source("pre-commit.sh").replaceAll("{{PROJECTS}}", () =>
-        projects.join(" "),
-      ),
-    ],
-  ];
+  // 모두 만들어 본 뒤에 쓴다 — 손상된 블록이 있으면 아무것도 바꾸지 않는다
+  const rendered = [];
+  const preCommit = path.join(dir, "pre-commit");
+  let preCommitContent = readIfExists(preCommit);
+  for (const framework of FRAMEWORKS) {
+    const projects = quotedProjects(framework);
+    if (!projects) continue;
+    const block = source(`${framework}/base/pre-commit.sh`).replaceAll(
+      "{{PROJECTS}}",
+      () => projects,
+    );
+    preCommitContent = renderHook(
+      preCommit,
+      framework,
+      block,
+      preCommitContent,
+    );
+  }
+  rendered.push([preCommit, preCommitContent]);
+
   if (args.hooksDir === GITHOOKS_DIR) {
-    const types = commitlint.rules["type-enum"][2].join("|");
-    hooks.push([
-      "commit-msg",
-      source("commit-msg.sh")
-        .replaceAll("{{TYPES}}", types)
-        .replaceAll("{{MAX_LENGTH}}", String(HEADER_MAX_LENGTH)),
+    const commitMsg = path.join(dir, "commit-msg");
+    const block = source("common/commit-msg.sh")
+      .replaceAll("{{TYPES}}", commitlint.rules["type-enum"][2].join("|"))
+      .replaceAll("{{MAX_LENGTH}}", String(HEADER_MAX_LENGTH));
+    // 2.9.x까지는 같은 검사를 kelo-python 블록으로 넣었다 — 두 번 돌지 않게 지운다
+    const current = stripBlock(readIfExists(commitMsg), "python", commitMsg);
+    rendered.push([
+      commitMsg,
+      renderHook(commitMsg, "commit-msg", block, current),
     ]);
   }
-  // 모두 만들어 본 뒤에 쓴다 — 손상된 블록이 있으면 아무것도 바꾸지 않는다
-  const rendered = hooks.map(([name, block]) => {
-    const file = path.join(dir, name);
-    return [file, renderHook(file, "python", block)];
-  });
   for (const [file, content] of rendered) writeIfChanged(file, content, 0o755);
 
   if (args.hooksDir === GITHOOKS_DIR) activate(root);

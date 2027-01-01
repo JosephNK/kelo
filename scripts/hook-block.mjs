@@ -39,10 +39,10 @@ function insertBlock(hook, block) {
   return head + block + hook.slice(shebang.length);
 }
 
-/** `file`에 블록을 넣은 새 내용. git이 직접 실행하는 .githooks의 새 파일에는 shebang을 붙인다. */
-export function renderHook(file, name, block) {
+/** `file`에 블록을 넣은 새 내용. `content`를 주면 파일 대신 그 내용에 넣는다. git이 직접 실행하는 .githooks의 새 파일에는 shebang을 붙인다. */
+export function renderHook(file, name, block, content = readIfExists(file)) {
   const isGithooks = path.basename(path.dirname(file)) === GITHOOKS_DIR;
-  const base = readIfExists(file) || (isGithooks ? "#!/bin/sh\n" : "");
+  const base = content || (isGithooks ? "#!/bin/sh\n" : "");
   return insertBlock(stripBlock(base, name, file), block);
 }
 

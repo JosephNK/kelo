@@ -1,0 +1,4 @@
+framework: go
+name: example-go
+agents: true
+packageManager: go

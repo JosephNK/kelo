@@ -18,7 +18,8 @@
     "flutter",
     "nextjs",
     "nestjs",
-    "python"
+    "python",
+    "go"
   ],
   "skills": "./skills/",
   "interface": {

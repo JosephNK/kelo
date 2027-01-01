@@ -1,0 +1,44 @@
+# Managed by kelo (/kelo:setup) — 직접 수정하지 말 것, 재실행 시 덮어쓴다.
+# 프로젝트 전용 규칙은 프로젝트 루트의 .golangci.yml에 쓴다 (lint.sh가 이 설정 다음에 이어서 실행한다).
+version: "2"
+
+run:
+  relative-path-mode: gomod
+
+linters:
+  default: none
+  enable:
+    - errcheck # 확인하지 않은 에러
+    - govet # 컴파일러가 잡지 못하는 의심스러운 코드
+    - ineffassign # 쓰이지 않는 대입
+    - staticcheck # 버그·폐기된 API·불필요한 코드
+    - unused # 미사용 함수·변수·타입
+    - bodyclose # 닫지 않은 HTTP 응답 body
+    - errorlint # 래핑된 에러를 ==·타입 단언으로 비교
+    - nilerr # 에러를 확인하고도 nil을 반환
+    - rowserrcheck # 확인하지 않은 sql.Rows.Err
+    - sqlclosecheck # 닫지 않은 sql.Rows·Stmt
+    - depguard # 레이어 경계 (docs/ARCHITECTURE.md)
+    - modernize # go.mod의 Go 버전에 맞는 최신 문법
+    - nolintlint # 규칙 이름과 이유가 없는 nolint 주석
+  settings:
+    depguard:
+      rules:
+{{DEPGUARD_RULES}}
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+  exclusions:
+    presets:
+      - std-error-handling # Close·Flush·Print 등 관례적으로 무시하는 에러
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+
+# 위반을 숨기지 않고 모두 보여준다
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

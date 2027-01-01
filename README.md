@@ -1,6 +1,6 @@
 # kelo
 
-Flutter / Next.js / NestJS / Python용 Claude Code 플러그인 — 프로젝트 셋업, 스크린·BLoC 스캐폴딩, OpenAPI 코드젠, 빌드·배포, TDD·코드리뷰, 컨벤션 관리를 하나로.
+Flutter / Next.js / NestJS / Python / Go용 Claude Code 플러그인 — 프로젝트 셋업, 스크린·BLoC 스캐폴딩, OpenAPI 코드젠, 빌드·배포, TDD·코드리뷰, 컨벤션 관리를 하나로.
 
 ## Quick Start
 
@@ -67,6 +67,7 @@ Add to your project's `.claude/settings.json` so teammates get the plugin automa
 | **Next.js** | tanstack-query, next-proxy                      |
 | **NestJS**  | typeorm                                         |
 | **Python**  | (없음 — uv 프로젝트 공통 규칙만)                |
+| **Go**      | (없음 — Go 모듈 공통 규칙만)                    |
 
 ## Setup (`/kelo:setup`)
 
@@ -78,11 +79,11 @@ Add to your project's `.claude/settings.json` so teammates get the plugin automa
 
 ```yaml
 # 단일 프로젝트
-framework: nextjs        # nextjs | nestjs | flutter | python
+framework: nextjs        # nextjs | nestjs | flutter | python | go
 name: web                # 기본: 디렉터리 이름
 stacks: [tanstack-query]
 agents: true             # AGENTS.md + CLAUDE.md 생성 (기본 true)
-packageManager: pnpm     # 생략하면 매번 감지 (Python만 있으면 uv)
+packageManager: pnpm     # 생략하면 매번 감지 (Python만 있으면 uv, Go만 있으면 go)
 # entryDir: app          # flutter만 (기본 app)
 # orchestration: true    # 오케스트레이션 모드 (아래 참고, 기본: 생략 = 사용 안 함)
 # graphify: true         # push 시 지식 그래프 갱신 (아래 참고, 기본: 생략 = 사용 안 함)
@@ -111,6 +112,15 @@ workspaces:
 - **git hook** — `.githooks/pre-commit`(staged 파일 ruff 검사)과 `.githooks/commit-msg`(Conventional Commits). setup이 이 clone의 `core.hooksPath`를 설정하고, 다른 PC에서는 clone 후 `git config core.hooksPath .githooks`를 한 번 실행합니다. 이미 다른 hook을 쓰고 있으면 바꾸지 않고 안내합니다. husky를 쓰는 저장소에서는 `.husky/pre-commit`에 검사만 추가합니다.
 - **문서** — `AGENTS.md`·`docs/CONVENTIONS.md`는 다른 프레임워크와 같습니다. 강제할 폴더 구조가 아직 없어 `ARCHITECTURE.md`는 만들지 않습니다.
 
+### Go
+
+`go.mod`가 있는 Go 모듈을 지원합니다. 감지·git hook은 Python과 같은 방식이고, Node는 필요 없습니다. Python과 Go가 함께 있는 저장소에서는 pre-commit에 검사가 각각 들어갑니다.
+
+- **lint** — `.kelo/golangci.yml`(kelo 관리). golangci-lint 설정은 다른 파일을 상속할 수 없어, 프로젝트 전용 규칙은 `.golangci.yml`(프로젝트 소유, kelo는 만들거나 고치지 않음)에 쓰면 kelo 규칙 다음에 이어서 실행합니다.
+- **실행** — `sh .kelo/lint.sh [--fix] [--staged] [파일...]`. `go run`으로 고정 버전을 실행하므로 `go.mod`·`go.sum`은 바뀌지 않습니다. 처음 한 번은 golangci-lint를 내려받아 빌드하느라 오래 걸리고, 이후에는 Go 빌드 캐시를 씁니다.
+- **레이어 경계** — 가벼운 헥사고날 구조를 기본으로 강제합니다(depguard). `internal/`의 도메인은 어댑터(`handler/`·`store/`·`client/` 등)와 `net/http`·DB 드라이버를 import할 수 없고, 역할이 다른 어댑터끼리도 import할 수 없습니다. `api/`·`server/`·`repository/`·`postgres/`처럼 흔히 쓰는 다른 이름도 어댑터로 인식합니다. 원본은 `rules/go/base/layers.yaml`, 프로젝트에는 `docs/ARCHITECTURE.md`로 전달됩니다. `internal/` 밖은 검사하지 않습니다.
+- **pre-commit** — staged 파일이 든 패키지를 분석하되, 마지막 커밋 이후 바뀐 파일의 위반만 막습니다.
+
 ### 오케스트레이션 모드 (`orchestration`)
 
 메인 세션은 분석·설계만 하고 구현은 `kelo:implementer`, 검증은 `kelo:verifier`, 보안 민감 변경의 보안 검증과 요청 시 저장소 보안 감사는 `kelo:security-auditor`(모두 플러그인 포함 서브에이전트)에 위임합니다. 에이전트가 쓰는 외부 도구(verifier: `open-code-review` 플러그인·`ocr` CLI, security-auditor: [security-audit 스킬](https://github.com/cloudflare/security-audit-skill))는 setup이 확인하고, 없으면 사용자 동의를 받아 설치합니다 (`scripts/tool-deps.mjs`). setup이 모든 단계 뒤 루트에서 `scripts/gen-orchestration.mjs`를 실행해 `.claude/rules/kelo-orchestration.md`를 쓰고 `.claude/settings.json`의 `model` 키만 설정합니다 (나머지 키 보존). `.claude/`는 세션을 시작하는 디렉터리 기준이라 모노레포에서도 루트 키입니다.
@@ -129,7 +139,7 @@ workspaces:
 
 `graphify: true`면 `git push` 때 코드·문서가 바뀐 경우에만 [graphify](https://github.com/Graphify-Labs/graphify) 그래프(`graphify-out/`)를 갱신합니다. setup이 루트에서 `scripts/gen-graphify.mjs`를 실행해 다음을 적용합니다.
 
-- `.husky/pre-push`(Python만 있는 저장소는 `.githooks/pre-push`) — 표시된 블록만 추가하고 기존 내용은 보존합니다. LLM 없이 `graphify update .`를 실행하며, graphify가 없거나 실패해도 push를 막지 않습니다.
+- `.husky/pre-push`(Python·Go만 있는 저장소는 `.githooks/pre-push`) — 표시된 블록만 추가하고 기존 내용은 보존합니다. LLM 없이 `graphify update .`를 실행하며, graphify가 없거나 실패해도 push를 막지 않습니다.
 - `.claude/rules/kelo-graphify.md` — 코드베이스를 파악할 때 파일 검색 전에 그래프를 먼저 조회하게 합니다. 또 문서 변경이 누적 100줄 이상이면 hook이 `/graphify --update 필요`를 출력하고, push한 Claude 세션이 이어서 실행합니다(세션 사용량 소모). 처음 한 번 `/graphify`로 분석한 PC에서만 동작합니다.
 - `.gitignore`에 `graphify-out/`, `.graphifyignore`에 이미지 확장자 — 없을 때만 추가합니다. 그래프는 공유하지 않고 각자 만듭니다.
 
@@ -218,9 +228,10 @@ node scripts/kelo.mjs setup    -p <dir> [--dry-run] [--no-install] [--move-app]
 # graphify (pre-push 그래프 갱신 + .claude/rules/kelo-graphify.md + ignore 항목)
 ./scripts/gen-graphify.mjs -p /path/to/project [--hooks-dir .githooks] [--remove]
 
-# Python (ruff 규칙 / 저장소 git hook)
+# Python (ruff 규칙) / Go (golangci-lint 규칙) / 저장소 git hook
 ./scripts/python/gen-ruff.mjs -p /path/to/project
-./scripts/python/gen-githooks.mjs -p /path/to/repo --hooks-dir .githooks --project <path>...
+./scripts/go/gen-golangci.mjs -p /path/to/project
+./scripts/gen-githooks.mjs -p /path/to/repo --hooks-dir .githooks --project <python|go>:<path>...
 
 # TypeScript (Next.js / NestJS)
 ./scripts/typescript/gen-eslint.mjs <framework> -p /path/to/project

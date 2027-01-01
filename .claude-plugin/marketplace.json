@@ -24,7 +24,8 @@
         "nextjs",
         "nestjs",
         "flutter",
-        "python"
+        "python",
+        "go"
       ],
       "category": "workflow"
     }

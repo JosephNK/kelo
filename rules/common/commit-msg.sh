@@ -1,4 +1,4 @@
-# kelo-python-start — /kelo:setup이 관리
+# kelo-commit-msg-start — /kelo:setup이 관리
 # Conventional Commits 검사 — Node 없이 commitlint 설정(rules/common/commitlint.config.mjs)의 핵심 규칙만 본다.
 (
   subject=$(grep -v '^#' "$1" | sed '/^[[:space:]]*$/d' | head -n 1)
@@ -22,4 +22,4 @@
   [ "$length" -le {{MAX_LENGTH}} ] || fail "첫 줄은 {{MAX_LENGTH}}자 이하여야 합니다"
   exit 0
 ) || exit 1
-# kelo-python-end
+# kelo-commit-msg-end

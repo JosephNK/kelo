@@ -45,6 +45,12 @@ jobs:
       - name: Install uv
         run: pipx install uv==0.14.0
 
+      # example/go lint와 Go hook 테스트가 go run으로 golangci-lint를 빌드한다
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache-dependency-path: scripts/go/golangci-version.mjs
+
       - name: Install root dependencies
         run: npm ci
 

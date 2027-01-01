@@ -2,15 +2,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { after, describe, test } from "node:test";
+import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import commitlint from "../rules/common/commitlint.config.mjs";
+import { KELO, put, repo } from "./repo-helper.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const KELO = path.join(ROOT, "scripts/kelo.mjs");
 const GUARD = path.join(ROOT, "hooks/block-lint-config-edits.sh");
 const PYPROJECT =
   '[project]\nname = "a"\nversion = "0"\nrequires-python = ">=3.13"\n';
@@ -20,67 +19,6 @@ const UNUSED_IMPORT = "import os\n";
 // uv가 없는 개발 PC에서만 건너뛴다 — CI에서는 반드시 실행한다
 const hasUv = spawnSync("uv", ["--version"]).status === 0;
 const needsUv = { skip: !hasUv && !process.env.CI && "uv 없음" };
-
-const tmpDirs = [];
-after(() => {
-  for (const dir of tmpDirs) fs.rmSync(dir, { recursive: true, force: true });
-});
-
-function put(dir, files) {
-  for (const [file, content] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
-    fs.writeFileSync(path.join(dir, file), content);
-  }
-}
-
-// 사용자의 전역 git 설정(hooksPath 등)에 영향받지 않게 한다
-const gitEnv = {
-  ...process.env,
-  GIT_CONFIG_GLOBAL: "/dev/null",
-  GIT_CONFIG_NOSYSTEM: "1",
-};
-
-function repo(files = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kelo-python-"));
-  tmpDirs.push(dir);
-  const git = (...args) => {
-    const r = spawnSync("git", args, {
-      cwd: dir,
-      encoding: "utf8",
-      env: gitEnv,
-    });
-    return { code: r.status, out: r.stdout.trim(), err: r.stderr };
-  };
-  git("init", "-q");
-  git("config", "user.name", "t");
-  git("config", "user.email", "t@example.invalid");
-  put(dir, files);
-  const kelo = (...args) => {
-    const r = spawnSync(process.execPath, [KELO, ...args], {
-      cwd: dir,
-      encoding: "utf8",
-      env: { ...gitEnv, PWD: dir },
-    });
-    return { code: r.status, out: r.stdout, err: r.stderr };
-  };
-  return {
-    dir,
-    git,
-    kelo,
-    setup() {
-      const r = kelo("setup", "--no-install");
-      assert.equal(r.code, 0, r.err);
-      return r.out;
-    },
-    commit(message, changes = {}) {
-      put(dir, changes);
-      git("add", "-A");
-      return git("commit", "--allow-empty", "-m", message);
-    },
-    read: (file) => fs.readFileSync(path.join(dir, file), "utf8"),
-    exists: (file) => fs.existsSync(path.join(dir, file)),
-  };
-}
 
 const SINGLE = {
   "kelo.yaml": "framework: python\nname: a\n",

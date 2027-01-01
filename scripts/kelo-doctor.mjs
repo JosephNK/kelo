@@ -7,6 +7,7 @@
 //   tsconfig에 없어 projectService 파싱에 실패한 파일은 원인과 해결 방법을
 //   안내한다 (tsconfig는 고치지 않는다).
 // - Python: kelo가 고정한 버전의 ruff check·format --check → 위반 수, 상위 규칙, 포맷 안 된 파일 수.
+// - Go: 프로젝트의 .kelo/lint.sh(고정 버전 golangci-lint) → 위반 수, 상위 규칙, 포맷 안 된 파일 수.
 // - Flutter: `dart analyze --format=machine` → 심각도별 수와 상위 코드.
 // =============================================================================
 
@@ -214,6 +215,55 @@ function runPythonProject(project) {
   };
 }
 
+const GO_FORMATTERS = new Set([
+  "gofmt",
+  "goimports",
+  "gofumpt",
+  "gci",
+  "golines",
+]);
+
+function runGoProject(project) {
+  const res = spawnSync("sh", [".kelo/lint.sh", "--json"], {
+    cwd: project.dir,
+    encoding: "utf8",
+    env: { ...process.env, PWD: project.dir },
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  if (res.error) return { failed: `sh 실행 실패: ${res.error.message}` };
+  // 설정 파일(kelo, 프로젝트)마다 JSON 한 줄
+  const issues = res.stdout
+    .split("\n")
+    .filter((l) => l.startsWith("{"))
+    .flatMap((l) => JSON.parse(l).Issues ?? []);
+  // 위반 없이 실패했다면 lint 자체가 돌지 못한 것이다
+  if (res.status !== 0 && !issues.length) {
+    return {
+      failed: `golangci-lint 실행 실패 (exit ${res.status}): ${res.stderr.trim().split("\n").slice(-3).join(" / ")}`,
+    };
+  }
+  const rules = new Map();
+  const unformatted = new Set();
+  const violations = new Set();
+  for (const { FromLinter: id, Text, Pos } of issues) {
+    if (GO_FORMATTERS.has(id)) {
+      unformatted.add(Pos.Filename);
+      continue;
+    }
+    // 두 설정이 같은 위반을 함께 보고하면 한 번만 센다
+    const key = [id, Pos.Filename, Pos.Line, Pos.Column, Text].join("|");
+    if (violations.has(key)) continue;
+    violations.add(key);
+    rules.set(id, (rules.get(id) ?? 0) + 1);
+  }
+  return {
+    errors: violations.size,
+    warnings: 0,
+    unformatted: unformatted.size,
+    topRules: topCounts(rules),
+  };
+}
+
 function formatReport(label, project, r) {
   const out = [`\n▶ ${label} (${project.framework})`];
   if (r.failed) return [...out, `  ✖ ${r.failed}`].join("\n");
@@ -243,9 +293,11 @@ function formatReport(label, project, r) {
 export function doctor(config, { json, pluginRoot }) {
   const reports = config.workspaces.map((project) => {
     const label = config.mode === "single" ? project.name : project.path;
-    const run = { flutter: runFlutterProject, python: runPythonProject }[
-      project.framework
-    ];
+    const run = {
+      flutter: runFlutterProject,
+      python: runPythonProject,
+      go: runGoProject,
+    }[project.framework];
     const result = run
       ? run(project)
       : runEslintProject(project, loadHints(pluginRoot, project.framework));

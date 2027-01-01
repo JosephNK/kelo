@@ -1,0 +1,40 @@
+# 레이어 경계의 원본 — scripts/go/gen-golangci.mjs가 depguard 규칙으로 바꿔 .kelo/golangci.yml에 넣는다.
+# 어댑터를 추가·삭제하면 lint-rules-structure-reference.md의 트리도 함께 고친다 (test/go.test.mjs가 확인).
+
+# internal/ 바로 아래에서 어댑터로 보는 폴더. 나머지 internal/ 패키지는 모두 도메인이다.
+# 키가 대표 이름이고, 값은 같은 역할로 인식하는 다른 이름이다. 같은 묶음끼리는 import할 수 있다
+# (예: server가 handler를 연결), 다른 묶음끼리는 할 수 없다.
+adapters:
+  handler:
+    [handlers, api, httpapi, http, rest, grpc, controller, controllers, server, router, middleware]
+  consumer: []
+  store:
+    [storage, repository, repo, database, db, persistence, postgres, mysql, sqlite, mongo, redis]
+  queue: []
+  client: []
+  adapter: [adapters]
+
+# 도메인에서 import할 수 없는 통신·저장소 패키지 (하위 패키지 포함)
+bannedInDomain:
+  - net/http
+  - database/sql
+  - google.golang.org/grpc
+  - github.com/gin-gonic/gin
+  - github.com/labstack/echo
+  - github.com/gofiber/fiber
+  - github.com/go-chi/chi
+  - github.com/gorilla/mux
+  - gorm.io
+  - entgo.io/ent
+  - github.com/jmoiron/sqlx
+  - github.com/jackc/pgx
+  - github.com/lib/pq
+  - github.com/go-sql-driver/mysql
+  - github.com/mattn/go-sqlite3
+  - modernc.org/sqlite
+  - go.mongodb.org/mongo-driver
+  - github.com/redis/go-redis
+  - github.com/segmentio/kafka-go
+  - github.com/IBM/sarama
+  - github.com/rabbitmq/amqp091-go
+  - github.com/aws/aws-sdk-go-v2
